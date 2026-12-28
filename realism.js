@@ -8,105 +8,11 @@
     const S = Game.scene, r = Game.renderer;
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.0;
-    // Pass 4 — lightweight screen-space ambient occlusion (SSAO).
-    // Render the scene with a depth texture, then darken pixels near nearby depth discontinuities.
-    // This is a compact custom SSAO pass rather than a full multi-sample GTAO implementation.
-    const aoTarget = new THREE.WebGLRenderTarget(1, 1, {
-      minFilter: THREE.NearestFilter,
-      magFilter: THREE.NearestFilter,
-      format: THREE.RGBAFormat,
-      depthBuffer: true
-    });
-    aoTarget.depthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
-    aoTarget.depthTexture.format = THREE.DepthFormat;
-    const aoScene = new THREE.Scene();
-    const aoCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-    aoCamera.position.z = 1;
-    const aoMaterial = new THREE.ShaderMaterial({
-      uniforms: {
-        tDiffuse: { value: aoTarget.texture },
-        tDepth: { value: aoTarget.depthTexture },
-        resolution: { value: new THREE.Vector2(1, 1) },
-        cameraNear: { value: Game.camera.near },
-        cameraFar: { value: Game.camera.far },
-        aoStrength: { value: 0.42 }
-      },
-      vertexShader: `
-        varying vec2 vUv;
-        void main() {
-          vUv = uv;
-          gl_Position = vec4(position.xy, 0.0, 1.0);
-        }
-      `,
-      fragmentShader: `
-        uniform sampler2D tDiffuse;
-        uniform sampler2D tDepth;
-        uniform vec2 resolution;
-        uniform float cameraNear;
-        uniform float cameraFar;
-        uniform float aoStrength;
-        varying vec2 vUv;
-        float viewDepth(float depth) {
-          float z = depth * 2.0 - 1.0;
-          return (2.0 * cameraNear * cameraFar) / (cameraFar + cameraNear - z * (cameraFar - cameraNear));
-        }
-        void main() {
-          vec4 base = texture2D(tDiffuse, vUv);
-          float centerDepth = texture2D(tDepth, vUv).x;
-          if (centerDepth >= 0.99999) { gl_FragColor = base; return; }
-          float center = viewDepth(centerDepth);
-          float occlusion = 0.0;
-          vec2 texel = 1.0 / resolution;
-          vec2 dirs[8];
-          dirs[0] = vec2(1.0, 0.0); dirs[1] = vec2(-1.0, 0.0);
-          dirs[2] = vec2(0.0, 1.0); dirs[3] = vec2(0.0, -1.0);
-          dirs[4] = vec2(0.707, 0.707); dirs[5] = vec2(-0.707, 0.707);
-          dirs[6] = vec2(0.707, -0.707); dirs[7] = vec2(-0.707, -0.707);
-          for (int i = 0; i < 8; i++) {
-            float sampleDepth = texture2D(tDepth, vUv + dirs[i] * texel * 3.0).x;
-            if (sampleDepth < 0.99999) {
-              float sampleView = viewDepth(sampleDepth);
-              float delta = center - sampleView;
-              occlusion += smoothstep(0.025, 0.32, delta) * step(0.0, delta);
-            }
-          }
-          float ao = 1.0 - (occlusion / 8.0) * aoStrength;
-          gl_FragColor = vec4(base.rgb * ao, base.a);
-        }
-      `,
-      depthTest: false,
-      depthWrite: false,
-      toneMapped: false
-    });
-    const aoQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), aoMaterial);
-    aoScene.add(aoQuad);
-    const originalRender = r.render.bind(r);
-    let renderingAO = false;
-    const aoSize = new THREE.Vector2();
-    r.render = function (scene, camera) {
-      if (renderingAO || !scene || !camera || Game.ssaoEnabled === false) return originalRender(scene, camera);
-      renderingAO = true;
-      try {
-        r.getDrawingBufferSize(aoSize);
-        const width = Math.max(1, Math.floor(aoSize.x));
-        const height = Math.max(1, Math.floor(aoSize.y));
-        if (aoTarget.width !== width || aoTarget.height !== height) aoTarget.setSize(width, height);
-        aoMaterial.uniforms.resolution.value.set(width, height);
-        aoMaterial.uniforms.cameraNear.value = camera.near;
-        aoMaterial.uniforms.cameraFar.value = camera.far;
-        r.setRenderTarget(aoTarget);
-        r.clear();
-        originalRender(scene, camera);
-        r.setRenderTarget(null);
-        r.clear();
-        originalRender(aoScene, aoCamera);
-      } finally {
-        r.setRenderTarget(null);
-        renderingAO = false;
-      }
-    };
-    Game.ssao = { target: aoTarget, material: aoMaterial };
-    Game.ssaoEnabled = true;
+    // SSAO has been temporarily disabled. The previous custom render-target
+    // override replaced the renderer's normal frame output and can fail on some
+    // WebGL/browser combinations, leaving the game scene invisible. Restore the
+    // native Three.js render path until SSAO is rebuilt as a supported post-process.
+    Game.ssaoEnabled = false;
     // Central graphics registry used by the temporary in-game settings menu.
     const graphics = Game.graphics = Game.graphics || (() => {
       const entries = {};
@@ -143,7 +49,7 @@
       S.traverse((o) => { if (o.isMesh) { o.castShadow = on; o.receiveShadow = on; } });
       if (Game.shadowKeyLight) Game.shadowKeyLight.castShadow = on;
     });
-    graphics.register("ssao", "Screen-space ambient occlusion", true, (on) => { Game.ssaoEnabled = on; });
+    graphics.register("ssao", "Screen-space ambient occlusion", false, null, false);
     const pbrMaterials = [];
     S.traverse((o) => [].concat(o.material || []).forEach((m) => {
       if (m && m.isMeshStandardMaterial && (m.normalMap || m.roughnessMap)) pbrMaterials.push(m);
