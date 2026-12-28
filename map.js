@@ -394,9 +394,21 @@
   books(-7.9, 0.89, -8.55, 5);
   shelf(-7.2, -8.74);
   const laptop = group("Laptop", -7.05, 0.76, -8.35);
-  mesh(M(0x33373f), 0, 0.02, 0, 0.45, 0.025, 0.3, laptop);
-  mesh(M(0x33373f), 0, 0.18, -0.16, 0.45, 0.3, 0.02, laptop);
-  mesh(G(0x8fd0ff), 0, 0.18, -0.145, 0.4, 0.25, 0.008, laptop);
+  // Wider, more believable laptop: aluminium base, hinge, display bezel and a lit screen.
+  const laptopBody = M(0x343a43), laptopEdge = M(0x68717b);
+  const screenGlass = G(0x182638);
+  mesh(laptopBody, 0, 0.025, 0.02, 1.08, 0.045, 0.72, laptop);
+  mesh(laptopEdge, 0, 0.052, 0.02, 0.94, 0.008, 0.57, laptop); // keyboard deck
+  mesh(M(0x252b33), 0, 0.073, 0.02, 0.36, 0.006, 0.19, laptop); // trackpad
+  for (let row = 0; row < 4; row++) {
+    for (let col = 0; col < 13; col++) {
+      mesh(M(0x242a32), -0.42 + col * 0.07, 0.074, -0.19 + row * 0.065, 0.052, 0.008, 0.042, laptop);
+    }
+  }
+  mesh(laptopBody, 0, 0.43, -0.32, 1.08, 0.76, 0.045, laptop);
+  mesh(screenGlass, 0, 0.43, -0.292, 0.98, 0.65, 0.008, laptop);
+  mesh(G(0x8fd0ff), 0, 0.43, -0.286, 0.92, 0.59, 0.004, laptop);
+  mesh(M(0x343a43), 0, 0.075, -0.32, 0.82, 0.025, 0.045, laptop); // hinge
   wardrobe(-10.07, -3.6, 2, 2.4, 1);
   curtain(-9.1, -8.92, 1);
   rug(0x31597a, -8.4, -4.6, 2.4, 1.8);
