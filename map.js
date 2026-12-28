@@ -394,7 +394,7 @@
   books(-7.9, 0.89, -8.55, 5);
   shelf(-7.2, -8.74);
   const laptop = group("Laptop", -7.22, 0.76, -8.35);
-  laptop.scale.set(0.66, 0.82, 0.72); // compact footprint so it stays clear of the lamp and desk props
+  laptop.scale.set(0.56, 0.72, 0.62); // smaller footprint and lower screen to sit naturally on the desk
   // Compact, believable laptop: aluminium base, hinge, display bezel and a lit screen.
   const laptopBody = new THREE.MeshStandardMaterial({ color: 0x343a43, metalness: 0.72, roughness: 0.28 });
   const laptopEdge = new THREE.MeshStandardMaterial({ color: 0x89939e, metalness: 0.78, roughness: 0.32 });
