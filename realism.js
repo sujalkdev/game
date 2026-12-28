@@ -84,7 +84,7 @@
     let renderingAO = false;
     const aoSize = new THREE.Vector2();
     r.render = function (scene, camera) {
-      if (renderingAO || !scene || !camera) return originalRender(scene, camera);
+      if (renderingAO || !scene || !camera || Game.ssaoEnabled === false) return originalRender(scene, camera);
       renderingAO = true;
       try {
         r.getDrawingBufferSize(aoSize);
@@ -106,6 +106,56 @@
       }
     };
     Game.ssao = { target: aoTarget, material: aoMaterial };
+    Game.ssaoEnabled = true;
+    // Central graphics registry used by the temporary in-game settings menu.
+    const graphics = Game.graphics = Game.graphics || (() => {
+      const entries = {};
+      return {
+        entries,
+        register(id, label, enabled, apply, implemented = true) { entries[id] = { id, label, enabled: !!enabled, apply, implemented }; },
+        get(id) { return !!(entries[id] && entries[id].enabled); },
+        set(id, value) {
+          const entry = entries[id];
+          if (!entry || !entry.implemented) return;
+          entry.enabled = !!value;
+          if (entry.apply) entry.apply(entry.enabled);
+        },
+        preset(name) {
+          const presets = {
+            Low: { sky:false, gi:false, shadows:false, ssao:false, pbr:false },
+            Medium: { sky:true, gi:true, shadows:false, ssao:false, pbr:true },
+            High: { sky:true, gi:true, shadows:true, ssao:true, pbr:true },
+            Ultra: { sky:true, gi:true, shadows:true, ssao:true, pbr:true }
+          };
+          Object.keys(presets[name] || presets.High).forEach((id) => this.set(id, (presets[name] || presets.High)[id]));
+          const ratio = name === "Low" ? 0.85 : name === "Medium" ? 1.15 : name === "High" ? 1.5 : 2;
+          r.setPixelRatio(Math.min(devicePixelRatio, ratio)); r.setSize(innerWidth, innerHeight);
+          this.quality = name;
+        }
+      };
+    })();
+    graphics.register("sky", "Atmospheric sky", true, (on) => { if (Game.atmosphericSky) Game.atmosphericSky.visible = on; });
+    graphics.register("gi", "Global illumination", true, (on) => {
+      S.traverse((o) => { if (o.name === "IndirectAmbientFill" || o.name === "DiffuseBounceLightProbe") o.visible = on; });
+    });
+    graphics.register("shadows", "Soft directional shadows", true, (on) => {
+      r.shadowMap.enabled = on;
+      S.traverse((o) => { if (o.isMesh) { o.castShadow = on; o.receiveShadow = on; } });
+      if (Game.shadowKeyLight) Game.shadowKeyLight.castShadow = on;
+    });
+    graphics.register("ssao", "Screen-space ambient occlusion", true, (on) => { Game.ssaoEnabled = on; });
+    const pbrMaterials = [];
+    S.traverse((o) => [].concat(o.material || []).forEach((m) => {
+      if (m && m.isMeshStandardMaterial && (m.normalMap || m.roughnessMap)) pbrMaterials.push(m);
+    }));
+    graphics.register("pbr", "PBR roughness and normal maps", true, (on) => {
+      pbrMaterials.forEach((m) => { m.normalScale.setScalar(on ? 0.22 : 0); m.roughness = on ? 0.86 : 1; m.needsUpdate = true; });
+    });
+    [
+      ["wear","Procedural material wear"],["clearcoat","Clear coat materials"],["reflections","Wet-ground reflections"],
+      ["volumetrics","Volumetric fog and light shafts"],["particles","GPU particles"],["motionblur","Per-object motion blur"],["bloom","HDR emissive bloom"]
+    ].forEach(([id,label]) => graphics.register(id,label,false,null,false));
+
     // Pass 3 — soft, low-angle directional shadows.
     // Reuse the existing key light to keep one coherent shadow direction.
     r.shadowMap.enabled = true;
@@ -113,6 +163,7 @@
     let keyLight = null;
     S.traverse((o) => { if (!keyLight && o.isDirectionalLight) keyLight = o; });
     if (keyLight) {
+      Game.shadowKeyLight = keyLight;
       keyLight.position.set(-12, 9, 10);
       keyLight.target.position.set(0, 0, 0);
       S.add(keyLight.target);
@@ -235,6 +286,7 @@
     sky.frustumCulled = false;
     Game.scene.add(sky);
     Game.atmosphericSky = sky;
+    if (Game.graphics && Game.graphics.entries.sky) Game.graphics.set("sky", Game.graphics.get("sky"));
   });
 
   // Screen-space vignette gently darkens the edges and focuses attention on the playable room.
