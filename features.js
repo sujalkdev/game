@@ -3,18 +3,50 @@
   const style = document.createElement("style");
   style.textContent = `
     #objective { right: 70px !important; }
-    .lapchat, .device.laptop { --deck: repeating-linear-gradient(90deg, #0000 0 4px, #222 4px 30px); }
-    .lapchat { flex-direction: column; }
-    .lapchat::after, .deck { content: ""; flex: none; width: min(98vw, 700px); height: 13vh; border-radius: 0 0 14px 14px;
-      background: repeating-linear-gradient(90deg, #0000 0 22px, #b9bcc2 22px 27px), repeating-linear-gradient(#2a2c31 0 9px, #b9bcc2 9px 13px);
-      border: 6px solid #b9bcc2; border-top: 6px solid #55585e; box-sizing: border-box; box-shadow: 0 8px 20px #000a; }
-    .lapchat .panel { width: min(90vw, 620px); height: 76vh; max-height: 76vh; padding: 0 0 8px; border: 10px solid #0b0b0d;
-      border-radius: 12px 12px 0 0; background: linear-gradient(135deg, #1d4e7a, #6a3d7c); }
-    .lapchat .head { margin: 0; padding: 6px 12px; background: #e8e8ec; color: #222; font-size: 13px; }
-    .lapchat .head::after { content: "—  ▢  ✕"; float: right; }
-    .lapchat .log { padding: 10px; margin: 0 8px; background: #161a21ee; }
-    .lapchat .panel > div:last-child { margin: 0 8px; flex: none; flex-direction: row !important; gap: 8px; }
-    .lapchat .panel > div:last-child button { flex: 1; }
+    /* A single, wide laptop silhouette: screen, hinge and integrated keyboard deck. */
+    .lapchat { flex-direction: column; gap: 0; padding: 4vh 3vw 7vh; }
+    .lapchat .panel { width: min(88vw, 940px); height: min(68vh, 620px); min-height: 360px; max-height: 68vh;
+      padding: 0; border: 11px solid #171a20; border-bottom-width: 13px; border-radius: 15px 15px 5px 5px;
+      background: #f5f6f8; color: #202733; box-shadow: 0 18px 55px #0009, inset 0 0 0 1px #ffffff30; overflow: hidden; }
+    .lapchat .panel::before { content: ""; position: absolute; top: 5px; left: 50%; width: 5px; height: 5px;
+      transform: translateX(-50%); border-radius: 50%; background: #343a43; box-shadow: 0 0 0 2px #252a31; }
+    .lapchat::after { content: ""; display: block; flex: none; position: relative; width: min(92vw, 990px); height: 64px;
+      margin-top: -1px; border: 1px solid #737b86; border-top: 5px solid #9da5af; border-radius: 3px 3px 18px 18px;
+      box-sizing: border-box; background:
+        radial-gradient(ellipse at 50% 70%, #77808b 0 8%, transparent 8.5%),
+        repeating-linear-gradient(90deg, transparent 0 22px, #424953 22px 23px),
+        repeating-linear-gradient(#68717d 0 1px, #3e4650 1px 13px, #68717d 13px 14px);
+      box-shadow: 0 15px 28px #0008; }
+    .lapchat .head { flex: none; margin: 0; padding: 18px 22px 13px; min-height: 56px; box-sizing: border-box;
+      background: #fff; color: #202733; border-bottom: 1px solid #e7e9ee; font-size: 16px; font-weight: 700; }
+    .lapchat .head::before { content: "●"; display: inline-grid; place-items: center; width: 30px; height: 30px; margin-right: 11px;
+      border-radius: 9px; background: #e9efff; color: #5277d8; font-size: 17px; vertical-align: middle; }
+    .lapchat .head::after { content: "−   □   ×"; float: right; color: #89919d; font-size: 15px; letter-spacing: 5px; font-weight: 500; }
+    .lapchat .log { display: flex; flex-direction: column; gap: 12px; padding: 26px clamp(18px, 5vw, 58px);
+      margin: 0; background: linear-gradient(135deg, #f5f7fb, #edf1f7); color: #202733; }
+    .lapchat .msg { max-width: min(70%, 570px); margin: 0; padding: 12px 16px; border: 1px solid #e2e6ee;
+      border-radius: 5px 17px 17px 17px; background: #fff; color: #263142; box-shadow: 0 3px 12px #24324a0b;
+      font-size: 14px; line-height: 1.55; }
+    .lapchat .msg b { margin-bottom: 4px; color: #5270b8; font-size: 12px; letter-spacing: .02em; }
+    .lapchat .msg.me { align-self: flex-end; border-color: #d5e2ff; border-radius: 17px 5px 17px 17px; background: #dce8ff; color: #1d3154; }
+    .lapchat .chat-actions { display: flex; flex-wrap: wrap; gap: 9px; padding: 14px 22px 18px; margin: 0;
+      border-top: 1px solid #e7e9ee; background: #fff; }
+    .lapchat .chat-actions button { flex: 1 1 220px; min-height: 42px; margin: 0; padding: 10px 15px;
+      border: 1px solid #d8e0ef; border-radius: 11px; background: #f5f8ff; color: #31538f;
+      font-size: 13px; font-weight: 650; text-align: left; transition: background .15s, transform .15s; }
+    .lapchat .chat-actions button:hover { background: #e8efff; transform: translateY(-1px); }
+    .lapchat .chat-actions button:last-child { background: #315caa; border-color: #315caa; color: #fff; }
+    .lapchat .panel > div:last-child { flex: none; }
+    .lapchat ~ .hud, body:has(.ovl) .hud, body:has(.ovl) #stick { display: none !important; }
+    @media (max-width: 640px) {
+      .lapchat { padding: 3vh 2vw 5vh; }
+      .lapchat .panel { width: 94vw; height: 68vh; min-height: 300px; border-width: 7px; }
+      .lapchat::after { width: 97vw; height: 42px; }
+      .lapchat .head { padding: 15px 13px 10px; }
+      .lapchat .log { padding: 18px 12px; }
+      .lapchat .msg { max-width: 88%; }
+      .lapchat .chat-actions { padding: 10px; }
+    }
     .lapchat ~ .hud, body:has(.ovl) .hud, body:has(.ovl) #stick { display: none !important; }
     .msgpop .panel { width: min(74vw, 290px); height: min(90vh, 540px); max-height: 90vh; border: 9px solid #08080a; border-radius: 36px;
       background: linear-gradient(160deg, #24365e, #4a2d5c); }
@@ -74,7 +106,6 @@
       exit.textContent = "Back";
       exit.onclick = home;
     }
-    if (kind === "laptop") make(overlay, "div", "deck");
     home();
   }
 
