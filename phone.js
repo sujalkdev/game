@@ -29,25 +29,80 @@
   function openPanel(title) {
     const wasLocked = Game.locked;
     Game.locked = true;
-    const overlay = add(document.body, "div", title.includes("💻") ? "ovl lapchat" : "ovl msgpop");
     const laptop = title.includes("💻");
-    const panel = add(overlay, "div", laptop ? "panel laptop-screen" : "panel");
-    add(panel, "div", laptop ? "head laptop-head" : "head", laptop ? "Friends group" : title);
-    if (laptop) {
-      const status = add(panel, "div", "chat-status", "●  3 friends · Class 10 group");
-      status.setAttribute("aria-label", "Three friends in the group");
+    const overlay = add(document.body, "div", laptop ? "ovl lapchat" : "ovl msgpop");
+    if (!laptop) {
+      const panel = add(overlay, "div", "panel");
+      add(panel, "div", "head", title);
+      const log = add(panel, "div", "log");
+      const choices = add(panel, "div", "panel-actions");
+      choices.style.cssText = "display:flex;flex-direction:column";
+      return { log, choices, close() { overlay.remove(); Game.locked = wasLocked; } };
     }
-    const log = add(panel, "div", laptop ? "log chat-log" : "log");
-    const choices = add(panel, "div", laptop ? "chat-actions" : "panel-actions");
-    choices.style.cssText = "display:flex;flex-direction:column";
-    return {
-      log,
-      choices,
-      close() {
-        overlay.remove();
-        Game.locked = wasLocked;
-      }
+    const shell = add(overlay, "div", "desktop-shell");
+    const topbar = add(shell, "div", "desktop-topbar");
+    add(topbar, "span", "desktop-brand", "◈  THE UNRANKED");
+    add(topbar, "span", "desktop-date", "SATURDAY  ·  10:42 PM");
+    const area = add(shell, "div", "desktop-area");
+    const shortcuts = add(area, "div", "desktop-shortcuts");
+    const win = add(area, "section", "desktop-window chat-window");
+    const titlebar = add(win, "div", "window-titlebar");
+    add(titlebar, "span", "window-app-icon", "▣");
+    add(titlebar, "strong", "window-caption", "Messages");
+    const controls = add(titlebar, "div", "window-controls");
+    const minimize = add(controls, "button", "window-control", "—");
+    const maximize = add(controls, "button", "window-control", "□");
+    const closeButton = add(controls, "button", "window-control close-window", "×");
+    const tabs = add(win, "div", "window-tabs");
+    add(tabs, "span", "window-tab active", "Friends group");
+    add(win, "div", "chat-status", "●  3 friends · Class 10 group");
+    const log = add(win, "div", "log chat-log");
+    const choices = add(win, "div", "chat-actions");
+    const taskbar = add(shell, "div", "desktop-taskbar");
+    const startButton = add(taskbar, "button", "taskbar-start", "⊞");
+    add(taskbar, "div", "taskbar-divider");
+    const taskApps = add(taskbar, "div", "taskbar-apps");
+    add(taskbar, "div", "taskbar-clock", "ENG  ·  10:42 PM");
+    const appData = {
+      Browser: { icon: "◎", title: "Browser", html: '<div class="browser-toolbar">‹　 ›　 ↻　<div>https://school-portal.local/results</div></div><div class="browser-page"><small>SCHOOL PORTAL</small><h2>Welcome back</h2><p>Your school updates and notices will appear here.</p><div class="browser-card"><b>Class 10 result notice</b><p>Results will be available tomorrow.</p></div></div>' },
+      Files: { icon: "▰", title: "File Explorer", html: '<div class="file-toolbar">⌂　 This PC　›　Documents</div><div class="file-grid"><div>📁　School</div><div>📁　Photos</div><div>📁　Minecraft</div><div>📄　homework.txt</div><div>📄　timetable.pdf</div></div>' },
+      Notes: { icon: "✎", title: "Notepad", html: '<div class="notes-page"><h2>Things to remember</h2><p>• Check the school results tomorrow</p><p>• Finish the maths homework</p><p>• Message the group after dinner</p></div>' },
+      Calendar: { icon: "▦", title: "Calendar", html: '<div class="calendar-page"><small>DECEMBER</small><h2>28</h2><b>Sunday</b><p>Tomorrow — Class 10 results</p></div>' }
     };
+    const openApps = new Map();
+    function openApp(name) {
+      if (openApps.has(name)) { const existing = openApps.get(name); existing.style.display = "flex"; existing.style.zIndex = "25"; return; }
+      const data = appData[name];
+      const appWin = add(area, "section", "desktop-window utility-window");
+      const bar = add(appWin, "div", "window-titlebar");
+      add(bar, "span", "window-app-icon", data.icon);
+      add(bar, "strong", "window-caption", data.title);
+      const close = add(bar, "button", "window-control close-window", "×");
+      const tab = add(tabs, "button", "window-tab", data.title + " ×");
+      const body = add(appWin, "div", "utility-content");
+      body.innerHTML = data.html;
+      function shut() { appWin.remove(); tab.remove(); openApps.delete(name); }
+      close.addEventListener("click", shut);
+      tab.addEventListener("click", () => { appWin.style.display = "flex"; appWin.style.zIndex = "25"; });
+      openApps.set(name, appWin);
+      appWin.style.zIndex = String(20 + openApps.size);
+    }
+    Object.keys(appData).forEach((name) => {
+      const shortcut = add(shortcuts, "button", "desktop-shortcut", appData[name].icon + "\n" + name);
+      shortcut.addEventListener("click", () => openApp(name));
+      const task = add(taskApps, "button", "taskbar-app", appData[name].icon);
+      task.title = "Open " + name;
+      task.addEventListener("click", () => openApp(name));
+    });
+    const chatTask = add(taskApps, "button", "taskbar-app active", "▣");
+    chatTask.title = "Messages";
+    chatTask.addEventListener("click", () => { win.style.display = "flex"; win.style.zIndex = "30"; });
+    const ui = { log, choices, close() { overlay.remove(); Game.locked = wasLocked; }, openApp };
+    closeButton.addEventListener("click", ui.close);
+    minimize.addEventListener("click", () => { win.style.display = "none"; });
+    maximize.addEventListener("click", () => win.classList.toggle("maximized"));
+    startButton.addEventListener("click", () => shortcuts.classList.toggle("show"));
+    return ui;
   }
 
   function bubble(log, sender, text) {
