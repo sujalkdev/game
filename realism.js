@@ -40,7 +40,7 @@
         }
       };
     })();
-    graphics.register("sky", "Atmospheric sky", true, (on) => { if (Game.atmosphericSky) Game.atmosphericSky.visible = on; });
+    graphics.register("sky", "Atmospheric sky", false, (on) => { if (Game.atmosphericSky) Game.atmosphericSky.visible = on; });
     graphics.register("gi", "Global illumination", true, (on) => {
       S.traverse((o) => { if (o.name === "IndirectAmbientFill" || o.name === "DiffuseBounceLightProbe") o.visible = on; });
     });
@@ -237,9 +237,10 @@
     sky.name = "AtmosphericSkyDome";
     sky.renderOrder = -1000;
     sky.frustumCulled = false;
+    sky.visible = false; // Keep the sky dome out of the playable room until its depth behavior is verified.
     Game.scene.add(sky);
     Game.atmosphericSky = sky;
-    if (Game.graphics && Game.graphics.entries.sky) Game.graphics.set("sky", Game.graphics.get("sky"));
+    // Sky dome intentionally remains hidden by default; the renderer uses scene.background instead.
   });
 
   // Screen-space vignette gently darkens the edges and focuses attention on the playable room.
