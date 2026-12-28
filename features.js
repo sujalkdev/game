@@ -303,4 +303,67 @@
     toggleUse("DeskLamp", true, (on) => { bulb.intensity = on ? 3 : 0; glow.color.set(on ? 0xffd28a : 0x55504a); });
     toggleUse("TV", false, (on) => { off.visible = !on; });
   });
+
+  // Temporary in-game settings UI: gear button, graphics presets and individual effect switches.
+  addEventListener("load", () => {
+    const graphics = Game.graphics;
+    if (!graphics) return;
+    const button = make(document.body, "button", "hud", "⚙");
+    button.title = "Settings"; button.setAttribute("aria-label", "Open settings");
+    button.style.cssText = "right:70px;top:10px;width:48px;height:44px;cursor:pointer";
+    const overlay = make(document.body, "div", "game-settings-overlay");
+    overlay.innerHTML = `
+      <section class="game-settings">
+        <header><div><small>GAME MENU</small><h2>Settings</h2></div><button class="settings-close" aria-label="Close settings">×</button></header>
+        <nav><button class="settings-tab active" data-tab="graphics">Graphics</button><button class="settings-tab" data-tab="display">Display</button></nav>
+        <div class="settings-page" data-page="graphics">
+          <label class="quality-label" for="graphics-quality">Graphics quality</label>
+          <select id="graphics-quality"><option>Low</option><option>Medium</option><option selected>High</option><option>Ultra</option></select>
+          <p class="settings-note">Choose a preset, then fine-tune individual effects.</p><div class="graphics-options"></div>
+        </div>
+        <div class="settings-page" data-page="display" hidden><p>Display settings</p><p class="settings-note">Resolution scaling follows the selected graphics preset. Fullscreen is controlled by your browser.</p></div>
+        <footer><span>Temporary settings menu</span><button class="settings-done">Done</button></footer>
+      </section>`;
+    const css = document.createElement("style");
+    css.textContent = `
+      .game-settings-overlay{position:fixed;inset:0;z-index:100000;display:none;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;background:#050912c9;backdrop-filter:blur(8px);font-family:system-ui,sans-serif;color:#eaf0fa}
+      .game-settings-overlay.open{display:flex}.game-settings{width:min(560px,94vw);max-height:88vh;overflow:auto;border:1px solid #ffffff24;border-radius:16px;background:linear-gradient(145deg,#182538,#101722);box-shadow:0 24px 90px #000b}
+      .game-settings header{display:flex;align-items:center;justify-content:space-between;padding:22px 24px 16px;border-bottom:1px solid #ffffff18}
+      .game-settings header small{color:#8ca6ca;letter-spacing:.18em;font-size:10px}.game-settings h2{margin:3px 0 0;font-size:25px}
+      .game-settings button,.game-settings select{font:inherit}.game-settings button{cursor:pointer}
+      .settings-close{width:34px;height:34px;border:1px solid #ffffff25;border-radius:9px;background:#ffffff0d;color:white;font-size:24px}
+      .game-settings nav{display:flex;gap:8px;padding:14px 24px 0}.settings-tab{padding:8px 15px;border:0;border-radius:8px;background:transparent;color:#aebbd0}
+      .settings-tab.active{background:#29466b;color:#fff}.settings-page{padding:20px 24px 24px}.quality-label{display:block;margin-bottom:8px;font-size:12px;color:#aebbd0}
+      #graphics-quality{width:100%;padding:11px 12px;border:1px solid #ffffff25;border-radius:9px;background:#0d1725;color:#fff}
+      .settings-note{font-size:11px;line-height:1.5;color:#8e9db2}.graphics-options{display:grid;gap:7px;margin-top:16px}
+      .graphics-option{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid #ffffff14;border-radius:9px;background:#ffffff08;font-size:12px}
+      .graphics-option small{display:block;margin-top:3px;color:#8495ad;font-size:10px}.graphics-option input{width:17px;height:17px;accent-color:#78a8ef}
+      .graphics-option input:disabled{opacity:.35}.game-settings footer{display:flex;justify-content:space-between;align-items:center;padding:14px 24px;border-top:1px solid #ffffff18;color:#8191a8;font-size:10px}
+      .settings-done{padding:9px 20px;border:0;border-radius:8px;background:#477cc1;color:white;font-weight:650}
+    `;
+    document.head.appendChild(css);
+    const options = overlay.querySelector(".graphics-options");
+    Object.values(graphics.entries).forEach((entry) => {
+      const row = make(options, "label", "graphics-option");
+      const copy = make(row, "span", "", entry.label);
+      if (!entry.implemented) make(copy, "small", "", "Available in a later graphics pass");
+      const input = make(row, "input"); input.type = "checkbox"; input.checked = entry.enabled; input.disabled = !entry.implemented;
+      input.addEventListener("change", () => graphics.set(entry.id, input.checked)); entry.uiInput = input;
+    });
+    const open = () => { overlay.classList.add("open"); Game.locked = true; };
+    const close = () => { overlay.classList.remove("open"); Game.locked = false; };
+    button.addEventListener("click", open);
+    overlay.querySelector(".settings-close").addEventListener("click", close);
+    overlay.querySelector(".settings-done").addEventListener("click", close);
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
+    overlay.querySelectorAll(".settings-tab").forEach((tab) => tab.addEventListener("click", () => {
+      overlay.querySelectorAll(".settings-tab").forEach((t) => t.classList.toggle("active", t === tab));
+      overlay.querySelectorAll(".settings-page").forEach((p) => { p.hidden = p.dataset.page !== tab.dataset.tab; });
+    }));
+    overlay.querySelector("#graphics-quality").addEventListener("change", (e) => {
+      graphics.preset(e.target.value);
+      Object.values(graphics.entries).forEach((entry) => { if (entry.uiInput) entry.uiInput.checked = entry.enabled; });
+    });
+    addEventListener("keydown", (e) => { if (e.code === "Escape" && overlay.classList.contains("open")) close(); });
+  });
 })();
