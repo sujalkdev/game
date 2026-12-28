@@ -7,7 +7,7 @@
   addEventListener("load", () => {
     const S = Game.scene, r = Game.renderer;
     r.toneMapping = THREE.ACESFilmicToneMapping;
-    r.toneMappingExposure = 1.15;
+    r.toneMappingExposure = 1.0;
     // Pass 4 — lightweight screen-space ambient occlusion (SSAO).
     // Render the scene with a depth texture, then darken pixels near nearby depth discontinuities.
     // This is a compact custom SSAO pass rather than a full multi-sample GTAO implementation.
@@ -162,7 +162,7 @@
     // The shader uses world position so the pattern stays attached to the room as the camera moves.
     const wearMaterials = [];
     S.traverse((o) => [].concat(o.material || []).forEach((m) => {
-      if (!m || !m.isMeshStandardMaterial || m.userData.materialWearInstalled) return;
+      if (!m || !m.isMeshStandardMaterial || m.userData.materialWearInstalled || m.userData.materialWearExcluded) return;
       m.userData.materialWearInstalled = true;
       const previousCompile = m.onBeforeCompile;
       const previousKey = m.customProgramCacheKey;
@@ -251,7 +251,6 @@
       if (o.isMesh && o.name !== "AtmosphericSkyDome") { o.castShadow = true; o.receiveShadow = true; }
       if (o.isHemisphereLight) o.intensity = 0.8;
       if (o.isDirectionalLight) o.intensity = 0.12;
-      if (o.isPointLight) { o.intensity = 16; o.distance = 14; o.color.set(0xffc383); }
       [].concat(o.material || []).forEach((m) => {
         if (m.map) { m.map.colorSpace = THREE.SRGBColorSpace; m.map.needsUpdate = true; }
         m.needsUpdate = true;
