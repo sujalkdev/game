@@ -21,6 +21,7 @@
     aoTarget.depthTexture.format = THREE.DepthFormat;
     const aoScene = new THREE.Scene();
     const aoCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    aoCamera.position.z = 1;
     const aoMaterial = new THREE.ShaderMaterial({
       uniforms: {
         tDiffuse: { value: aoTarget.texture },
