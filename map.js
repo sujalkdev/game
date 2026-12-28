@@ -714,9 +714,9 @@
       light.visible = club ? light.position.x > 20 : light.position.x < 20;
     });
   }
-  lightFloor(false);
   [[-9.2, 6.9], [1.5, -4], [1.5, 4],
    [31.5, -4], [31.5, 4], [37, -4], [37, 4], [45, -4], [45, 4]].forEach(([x, z]) => chandelier(x, z));
+  lightFloor(false);
 
   // Lift system moves the player between the apartment and clubhouse floors.
   // ---------- Lifts (both floors are identical, 30 apart) ----------
