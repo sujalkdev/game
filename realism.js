@@ -1,7 +1,9 @@
 // Lighting polish: filmic tone, stronger lamps, soft contact shadows.
 (function () {
+  // Wrap wall registration so this visual pass can identify room surfaces for contact shadows.
   const walls = [], add = Game.addWall;
   Game.addWall = (m) => { walls.push(m); add(m); };
+  // Post-load visual polish: filmic tone mapping, soft contact shading and renderer adjustments.
   addEventListener("load", () => {
     const S = Game.scene, r = Game.renderer;
     r.toneMapping = THREE.ACESFilmicToneMapping;
@@ -38,6 +40,7 @@
       if (box.max.y > 2.9) shade(box.max.y - 0.015, true);
     });
   });
+  // Screen-space vignette gently darkens the edges and focuses attention on the playable room.
   const v = document.createElement("div");
   v.style.cssText = "position:fixed;inset:0;z-index:1;pointer-events:none;" +
     "background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.45))";
