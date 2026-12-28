@@ -1,5 +1,6 @@
 // map.js: apartment, corridors, working lift and clubhouse.
 (function () {
+  // World-building shortcuts and dimensions. Room props use a shared world-space coordinate grid.
   const S = Game.scene, V3 = THREE.Vector3, PI = Math.PI;
   const H = 3.2, T = 0.2;
 
@@ -61,6 +62,7 @@
     m.customProgramCacheKey = () => "world" + size;
     return m;
   }
+  // Cache materials by colour so repeated furniture and architecture reuse GPU resources.
   const cache = {};
   const M = (c) => cache[c] || (cache[c] = lambert({ color: c }));
   const G = (c) => cache["g" + c] || (cache["g" + c] = new THREE.MeshBasicMaterial({ color: c }));
@@ -106,6 +108,7 @@
     v.multiplyScalar(0.16).add(core);
     at.setXYZ(i, v.x, v.y, v.z);
   }
+  // Instanced batches reduce draw calls for repeated geometry and decorative props.
   const batches = new Map(), dummy = new THREE.Object3D();
   function put(shape, m, x, y, z, w, h, d, ry) {
     const key = shape + m.uuid;
@@ -147,6 +150,7 @@
   // ---------- Walls ----------
   // wall(true, z, x1, x2, doors) runs along x. wall(false, x, z1, z2, doors) runs along z.
   // Each door is [centre, width].
+  // Split a wall around its door openings, then build the remaining wall sections and trim.
   function wall(alongX, at, a, b, doors, T = 0.2) {
     const ext = alongX ? T / 2 : -T / 2;
     let from = a - ext;
@@ -290,6 +294,7 @@
     box(0xc7a873, x, 2.85, z + face * 0.23, 2.8, 0.08, 0.2);
   }
   const legs = (x, z, w, d, h) => [-1, 1].forEach((i) => [-1, 1].forEach((j) => cyl(0x3a2414, x + i * w / 2, h / 2, z + j * d / 2, 0.07, h)));
+  // Furniture builders create reusable room props; chair/sofa builders also register usable seats.
   function sofa(x, z, w, face, c) {
     (Game.seats || (Game.seats = [])).push({ x, z: z + face * 0.1, face });
     collide(x, z, w, 0.9, 0.45);
@@ -385,6 +390,7 @@
     cyl(0xd6457a, wx + side * 0.6, 0.08, sz + 0.1, 0.14, 0.16);
   }
 
+  // Private bedroom: bed, desk, chair, laptop, bookshelf and wardrobe.
   // ---------- Boy's room ----------
   const bed = group("Bed", -9.4, 0, -7.4);
   collide(0, 0, 1.5, 2.4, 0.5, bed);
@@ -420,6 +426,7 @@
   soft(F(0x2b5d8a), -6.45, 0.12, -2.2, 0.5, 0.24, 0.6); // school bag and clothes
   soft(F(0xd6457a), -9.6, 0.75, -6.4, 0.45, 0.07, 0.35);
 
+  // Parents' bedroom: bed, menu, dresser and room decorations.
   // ---------- Parents' room ----------
   collide(-12.6, -7.4, 2.2, 2.4, 0.55);
   bedParts(-12.6, -7.4, 2.2, 0x7d2f45);
@@ -440,6 +447,7 @@
   box(0xbfe3ee, -10.66, 1.5, -3.4, 0.02, 1, 0.8);
   for (let i = 0; i < 5; i++) cyl(shirtColour(i), -10.9, 0.88, -3.8 + i * 0.18, 0.07, 0.14 + (i % 2) * 0.06);
 
+  // Guest bedroom and adjacent bathroom areas.
   // ---------- Guest room ----------
   collide(-1.9, -7.5, 1.7, 2.4, 0.5);
   bedParts(-1.9, -7.5, 1.7, 0x3d6b5c);
@@ -477,6 +485,7 @@
   switchboard(-0.5, 1.36, true);
   plant(-17.4, 0);
 
+  // Kitchen counters, appliances, utility fixtures and food props.
   // ---------- Kitchen and utility ----------
   solid(woodM, -17.5, 3.75, 0.65, 0.85, 3.9);
   put("box", graniteM, -17.47, 0.89, 3.75, 0.72, 0.08, 3.94);
@@ -515,6 +524,7 @@
   [-0.4, 0.4].forEach((o) => { cyl(0xc7a873, -1.5 + o, 0.78, 3.45, 0.14, 0.14); put("ball", G(0xffb020), -1.5 + o, 0.9, 3.45, 0.05, 0.1, 0.05); });
   for (let i = 0; i < 17; i++) ball(i % 2 ? 0xf28c28 : 0xf2c230, -2 + i * 0.062, 1.75 - Math.sin(i / 16 * PI) * 0.15, 3.58, 0.07);
 
+  // Shared family space: living room, dining area and balcony access.
   // ---------- Living and dining ----------
   const dining = group("DiningTable", -11.5, 0, 4.8);
   collide(0, 0, 1.2, 2.2, 0.8, dining);
@@ -601,6 +611,7 @@
   plate("CLUB", "Clubhouse", 33.03, 0, -1, 2.82);
 
   // ---------- Smooth animation ----------
+  // Time-based animation helper used for doors, lifts and other moving world objects.
   function tween(ms, step, done) {
     const t0 = performance.now();
     (function frame(now) {
@@ -611,6 +622,7 @@
     })();
   }
   // Hinged door with frame and handles. alongX: the wall runs along x. dir: which way it opens.
+  // Door builder creates its frame, hinged panel, handles and open/close interaction.
   function swingDoor(name, x, z, alongX, dir, w, wallT) {
     const g = group(name, alongX ? x - w / 2 : x, 0, alongX ? z : z - w / 2);
     const local = (m, along, y, side, len, h, t) =>
@@ -646,6 +658,7 @@
   mesh(M(0xc0392b), 0, 0.15, 0, 0.41, 0.31, 0.08, parcel);
   parcel.visible = false;
 
+  // Lighting setup for the apartment and clubhouse, including floor-specific illumination.
   // ---------- Lights ----------
   const old = Number(THREE.REVISION) < 155;
   S.children.forEach((l) => {
@@ -668,6 +681,7 @@
   [[-9.2, 6.9], [1.5, -4], [1.5, 4],
    [31.5, -4], [31.5, 4], [37, -4], [37, 4], [45, -4], [45, 4]].forEach(([x, z]) => chandelier(x, z));
 
+  // Lift system moves the player between the apartment and clubhouse floors.
   // ---------- Lifts (both floors are identical, 30 apart) ----------
   function lift(name, ox, targetX, prompt) {
     const x = ox + 1.5;
@@ -739,6 +753,7 @@
     requestAnimationFrame(watch);
   })();
 
+  // Upper-floor social area containing club rooms, seating, chess area and decorations.
   // ---------- Clubhouse ----------
   function table(x, z, w, d, h, top) {
     collide(x, z, w, d, h);
@@ -792,6 +807,7 @@
   painting(49, 2.5, false, -1, 0x2f6f8f); painting(33, -3, false, 1, 0xb5793a);
   [[33.6, -8.4], [33.6, 8.4], [48.4, 8.4], [48.4, -8.4]].forEach(([x, z]) => plant(x, z));
 
+  // Finalize instanced geometry after all rooms and props have been registered.
   // ---------- Build the instanced meshes ----------
   batches.forEach(({ shape, m, list }) => {
     const im = new THREE.InstancedMesh(geo[shape], m, list.length);
