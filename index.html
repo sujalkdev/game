@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Story Game: Chapter 1</title>
+<!-- Global page/HUD styles: the canvas fills the viewport and the joystick/use prompt sit above it. -->
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: system-ui, sans-serif; }
   canvas { display: block; touch-action: none; }
@@ -16,15 +17,20 @@
   #stick i { position: absolute; left: 33px; top: 33px; width: 44px; height: 44px; border-radius: 50%; background: #fffc; }
 </style>
 </head>
+<!-- Game mount: HUD nodes are layered over the WebGL canvas created by core.js. -->
 <body>
+<!-- HUD elements controlled by core.js: objective, interaction dot, touch stick and Use button. -->
 <div id="objective"></div>
 <div id="dot"></div>
 <div id="stick"><i></i></div>
 <button id="use"></button>
 
+<!-- Script order matters: engine/core first, then world, story systems and shared interactions. -->
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<!-- Core runtime must load before any module that reads or extends the shared Game object. -->
 <script src="core.js"></script>
 <script src="realism.js"></script>
+<!-- World and story modules are loaded in dependency order after the core runtime. -->
 <script src="map.js"></script>
 <script src="phone.js"></script>
 <script src="food.js"></script>
