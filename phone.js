@@ -216,6 +216,8 @@
     }
 
     ui.onMessagesOpen = play;
+    // The opening story beat should launch directly into the Friends conversation.
+    ui.openMessages();
   }
 
   Game.openLaptop = openChat;
