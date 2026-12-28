@@ -220,11 +220,9 @@
   function openChat() {
     const ui = openPanel("💻 Friends group");
 
-    if (Game.done("chat_done")) {
-      ui.openMessages();
-      bubble(ui.log, "Rohan", "See you all tomorrow. Good luck!");
-      return;
-    }
+    // The opening conversation is a one-time story event. Reopening the laptop later
+    // should show the desktop, not automatically reopen Messages or replay the chat.
+    if (Game.done("chat_done")) return;
 
     let part = 0;
     function play() {
