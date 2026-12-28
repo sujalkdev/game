@@ -158,6 +158,13 @@
         m.needsUpdate = true;
       });
     });
+    // Pass 8 — restrained wet-floor sheen. This is a specular surface approximation,
+    // not a true mirrored-camera planar reflection; keep it subtle until SSR/reflection
+    // support can be added without disrupting the existing SSAO render pipeline.
+    graphics.register("wetfloor", "Wet floor sheen", true, (on) => {
+      (Game.wetFloorOverlays || []).forEach((surface) => { surface.visible = on; });
+    });
+
     // Pass 7 — restrained clear coat on varnished wood and polished stone only.
     const clearcoatMaterials = [];
     S.traverse((o) => [].concat(o.material || []).forEach((m) => {
@@ -235,7 +242,7 @@
       });
     });
     [
-      ["reflections","Wet-ground reflections"],
+      ["volumetrics","Volumetric fog and light shafts"],
       ["volumetrics","Volumetric fog and light shafts"],["particles","GPU particles"],["motionblur","Per-object motion blur"],["bloom","HDR emissive bloom"]
     ].forEach(([id,label]) => graphics.register(id,label,false,null,false));
 
