@@ -69,8 +69,9 @@
     .lapchat .desktop-shell { position:relative; display:flex; flex-direction:column; width:min(58vw,780px); height:min(58vh,520px);
       aspect-ratio:1.5; min-height:340px; overflow:hidden; border:10px solid #10151c; border-bottom-width:12px; border-radius:14px 14px 6px 6px;
       background:#17283a; box-shadow:0 28px 90px #000b,inset 0 0 0 1px #ffffff26; color:#172333; }
-    .lapchat .desktop-topbar { height:32px; flex:0 0 32px; display:flex; align-items:center; justify-content:space-between; padding:0 15px;
+    .lapchat .desktop-topbar { height:32px; flex:0 0 32px; display:flex; align-items:center; gap:10px; padding:0 15px;
       color:#e8eef8; background:#172638e8; font-size:10px; letter-spacing:.08em; }
+    .lapchat .desktop-date { margin-left:auto; white-space:nowrap; }
     .lapchat .desktop-fullscreen { width:26px; height:24px; margin:0 0 0 auto; padding:0; border:1px solid #ffffff30; border-radius:5px;
       background:#ffffff12; color:#f4f7fb; font-size:17px; line-height:1; cursor:pointer; }
     .lapchat .desktop-fullscreen:hover { background:#ffffff28; }
@@ -79,9 +80,15 @@
     .lapchat .desktop-brand { font-weight:800; }
     .lapchat .desktop-area { position:relative; flex:1; min-height:0; overflow:hidden;
       background:radial-gradient(ellipse at 75% 20%,#547b91 0%,transparent 38%),linear-gradient(135deg,#244a68,#25324d 55%,#172538); }
-    .lapchat .desktop-shortcuts { position:absolute; top:14px; left:12px; z-index:2; display:flex; flex-direction:column; gap:7px; }
-    .lapchat .desktop-shortcut { width:74px; min-height:48px; margin:0; padding:5px; border:1px solid transparent; border-radius:7px;
-      background:transparent; color:#f6f8fb; font-size:10px; white-space:pre-line; text-align:center; cursor:pointer; }
+    .lapchat .desktop-shortcuts { position:absolute; top:14px; left:12px; z-index:2; display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(72px,84px)); grid-auto-rows:88px; gap:8px;
+      width:min(468px,calc(100% - 24px)); max-height:calc(100% - 20px); overflow-y:auto; align-content:start; justify-content:start; }
+    .lapchat .desktop-shortcut { box-sizing:border-box; width:100%; min-width:0; min-height:80px; margin:0; padding:7px 4px;
+      display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:6px;
+      border:1px solid transparent; border-radius:7px; background:transparent; color:#f6f8fb;
+      font-size:10px; line-height:1.2; white-space:normal; text-align:center; cursor:pointer; }
+    .lapchat .desktop-shortcut svg { display:block; flex:0 0 38px; width:38px; height:38px; max-width:100%; }
+    .lapchat .desktop-shortcut span { display:block; width:100%; overflow-wrap:anywhere; }
     .lapchat .desktop-shortcut:hover { background:#ffffff22; border-color:#ffffff40; }
     .lapchat .desktop-window { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:10; display:flex; flex-direction:column;
       width:min(76%,850px); height:82%; min-height:0; overflow:hidden; border:1px solid #cbd3de; border-radius:9px;
