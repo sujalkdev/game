@@ -226,6 +226,7 @@
     box(0xf6f1e6, (x1 + x2) / 2, H + 0.05, (z1 + z2) / 2, x2 - x1, 0.1, z2 - z1);
   }
   Game.wetFloorOverlays = wetFloorOverlays;
+  Game.volumetricBeams = volumetricBeams;
 
   const shirtColour = (i) => [0xd6457a, 0x3f6fb5, 0xe09a2d, 0x3d8a5c, 0x7a4fd1][i % 5];
 
@@ -303,6 +304,24 @@
     [-0.1, -0.03, 0.04, 0.11].forEach((o) => b(0x8a8a85, 0.04, 0.08, 0.05, o));
   }
   const chandelierLights = [];
+  const volumetricBeams = [];
+  const beamMaterial = new THREE.MeshBasicMaterial({
+    color: 0xffd6a0,
+    transparent: true,
+    opacity: 0.028,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    toneMapped: false
+  });
+  function addLightShaft(x, y, z, radius, length) {
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(radius, length, 24, 1, true), beamMaterial);
+    beam.position.set(x, y - length / 2, z);
+    beam.name = "VolumetricLightShaft";
+    beam.renderOrder = 2;
+    S.add(beam);
+    volumetricBeams.push(beam);
+  }
   function chandelier(x, z) {
     cyl(0xc7a873, x, 2.95, z, 0.05, 0.5);
     cyl(0xc7a873, x, 2.7, z, 0.7, 0.04);
@@ -314,6 +333,7 @@
     bulbLight.name = "ChandelierLight";
     S.add(bulbLight);
     chandelierLights.push(bulbLight);
+    addLightShaft(x, 2.58, z, 1.05, 2.15);
   }
   function fan(x, z) {
     cyl(0x6b5640, x, 3.02, z, 0.04, 0.36);
@@ -343,6 +363,7 @@
     practical.name = "TubeLight";
     S.add(practical);
     tubeLights.push(practical);
+    addLightShaft(x, 2.48, z, 0.72, 1.65);
   };
   function ac(x, z, face) {
     soft(M(0xf5f5f2), x, 2.55, z + face * 0.14, 1.1, 0.34, 0.26);
