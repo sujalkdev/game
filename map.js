@@ -567,7 +567,7 @@
   // ---------- Ceilings, fans and tube lights ----------
   [[-15.5, -10.5, -9, -1.5], [-10.5, -6, -9, -1.5], [-3.8, 0, -9, -1.5], [-13.5, -3, 1.5, 9]].forEach((r) => ceiling(...r));
   [[-12.8, -4.8], [-8.3, -4.8], [-1.9, -4.8], [-11.5, 4.8], [-6.5, 5.3]].forEach(([x, z]) => fan(x, z));
-  [[-12, -8.75], [-6.8, -1.655], [-1.9, -1.655]].forEach(([x, z]) => tube(x, z));
+  [[-6.8, -1.655], [-1.9, -1.655]].forEach(([x, z]) => tube(x, z));
   [[-11.2, -1.64], [-6.7, -1.64]].forEach(([x, z]) => switchboard(x, z, true));
 
   // ---------- Corridor doors ----------
@@ -668,16 +668,24 @@
     if (l.isDirectionalLight) l.intensity = old ? 0.1 : 0.3;
   });
   const lights = [0, 1, 2, 3, 4, 5].map(() => {
-    const l = new THREE.PointLight(0xffb866, old ? 0.6 : 9, 12, old ? 1 : 1.8);
+    const l = new THREE.PointLight(0xffc98b, 2.2, 8, 2);
     S.add(l);
     return l;
   });
-  // The same six lights move to whichever floor you are on.
+  // Each functional point light sits directly beneath a visible chandelier.
+  // The home has three chandeliers; the club has six.
   function lightFloor(club) {
     const spots = club
-      ? [[31.5, -5], [31.5, 4], [37, -4], [37, 4], [45, -4], [45, 4]]
-      : [[-12.8, -5], [-7.5, -5], [-2, -4], [-15, 3], [-8, 5], [0.9, 0]];
-    spots.forEach(([x, z], i) => lights[i].position.set(x, 2.5, z));
+      ? [[31.5, -4], [31.5, 4], [37, -4], [37, 4], [45, -4], [45, 4]]
+      : [[-9.2, 6.9], [1.5, -4], [1.5, 4]];
+    lights.forEach((light, i) => {
+      if (spots[i]) {
+        light.position.set(spots[i][0], 2.58, spots[i][1]);
+        light.visible = true;
+      } else {
+        light.visible = false;
+      }
+    });
   }
   lightFloor(false);
   [[-9.2, 6.9], [1.5, -4], [1.5, 4],
