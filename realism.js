@@ -249,7 +249,7 @@
     }
     S.traverse((o) => {
       if (o.isMesh && o.name !== "AtmosphericSkyDome") { o.castShadow = true; o.receiveShadow = true; }
-      if (o.isHemisphereLight) o.intensity = 0.8;
+      if (o.isHemisphereLight) o.intensity = 0.55;
       if (o.isDirectionalLight) o.intensity = 0.12;
       [].concat(o.material || []).forEach((m) => {
         if (m.map) { m.map.colorSpace = THREE.SRGBColorSpace; m.map.needsUpdate = true; }
@@ -261,13 +261,13 @@
     // the hemisphere term adds a gentle warm floor bounce and cooler upper fill.
     // A low-order spherical-harmonics LightProbe adds directional diffuse fill without
     // introducing dozens of expensive real-time bounce lights.
-    const indirectFill = new THREE.AmbientLight(0xffe3c2, 0.16);
+    const indirectFill = new THREE.AmbientLight(0xffe8d6, 0.07);
     indirectFill.name = "IndirectAmbientFill";
     S.add(indirectFill);
 
     const bounceProbe = new THREE.LightProbe();
     bounceProbe.name = "DiffuseBounceLightProbe";
-    bounceProbe.intensity = 0.32;
+    bounceProbe.intensity = 0.12;
     bounceProbe.sh.coefficients[0].set(0.42, 0.36, 0.29);
     bounceProbe.sh.coefficients[1].set(0.015, 0.018, 0.02);
     bounceProbe.sh.coefficients[2].set(0.035, 0.028, 0.018);
@@ -338,7 +338,8 @@
           vec3 zenith = vec3(0.12, 0.31, 0.58);
           vec3 horizonColor = vec3(0.88, 0.68, 0.48);
           vec3 skyColor = mix(zenith * rayleigh, horizonColor, clamp(horizon + haze * 0.28, 0.0, 1.0));
-          skyColor += vec3(1.0, 0.72, 0.42) * sunGlow * mieStrength * 16.0;
+          // Keep the sun scattering restrained: a bright disc was leaking through the apartment's open ceiling geometry.
+          skyColor += vec3(1.0, 0.78, 0.58) * sunGlow * mieStrength * 1.5;
           skyColor *= rayleighStrength;
           gl_FragColor = vec4(skyColor, 1.0);
           #include <tonemapping_fragment>
