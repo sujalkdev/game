@@ -397,10 +397,23 @@
   bedParts(-9.4, -7.4, 1.5, 0x3f6fb5);
   solid(woodM, -7.2, -8.45, 1.6, 0.75, 0.65);
   chair(-7.2, -7.7, -1);
+  // Invisible interaction target lets the player look at/click the desk chair to sit down.
+  const deskSeat = Game.seats[Game.seats.length - 1];
+  const deskChairTarget = new THREE.Mesh(
+    new THREE.BoxGeometry(0.56, 1.05, 0.58),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+  );
+  deskChairTarget.name = "Desk Chair";
+  deskChairTarget.position.set(-7.2, 0.55, -7.7);
+  S.add(deskChairTarget);
+  Game.use("Desk Chair", "Sit", () => {
+    Game.crouch = false;
+    Game.sit(deskSeat);
+  });
   books(-7.9, 0.89, -8.55, 5);
   shelf(-7.2, -8.74);
   const laptop = group("Laptop", -7.22, 0.76, -8.35);
-  laptop.scale.set(0.56, 0.72, 0.62); // smaller footprint and lower screen to sit naturally on the desk
+  laptop.scale.set(0.40, 0.52, 0.40); // realistic compact laptop footprint, scaled to the desk surface
   // Compact, believable laptop: aluminium base, hinge, display bezel and a lit screen.
   const laptopBody = new THREE.MeshStandardMaterial({ color: 0x343a43, metalness: 0.72, roughness: 0.28 });
   const laptopEdge = new THREE.MeshStandardMaterial({ color: 0x89939e, metalness: 0.78, roughness: 0.32 });
