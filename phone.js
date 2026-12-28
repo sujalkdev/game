@@ -1,5 +1,6 @@
 // phone.js: phone message popup and the laptop chat with friends.
 (function () {
+  // Styles for phone notifications, laptop shell, desktop, taskbar, chat and app windows.
   const style = document.createElement("style");
   style.textContent = `
     .ovl { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.6); }
@@ -18,6 +19,7 @@
   `;
   document.head.appendChild(style);
 
+  // DOM factory used by all message and laptop UI elements.
   function add(parent, tag, className, text) {
     const node = document.createElement(tag);
     node.className = className;
@@ -26,6 +28,7 @@
     return node;
   }
 
+  // Opens the laptop desktop shell (or a simple message panel) and returns story/UI controls.
   function openPanel(title) {
     const wasLocked = Game.locked;
     Game.locked = true;
@@ -61,14 +64,16 @@
     add(taskbar, "div", "taskbar-divider");
     const taskApps = add(taskbar, "div", "taskbar-apps");
     add(taskbar, "div", "taskbar-clock", "ENG  ·  10:42 PM");
-    const icons = {
+    // Inline SVG icon set keeps desktop shortcuts and taskbar icons crisp at every screen size.
+  const icons = {
       Messages:'<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-4.7A2.5 2.5 0 0 1 4 13.5z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 8h8M8 11.5h5" stroke="currentColor" stroke-width="1.5"/></svg>',
       Browser:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 9h17M9 3.5c-2.5 3-2.5 14 0 17M15 3.5c2.5 3 2.5 14 0 17" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
       Files:'<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
       Notes:'<svg viewBox="0 0 24 24"><path d="M6 3.5h9l4 4V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1zM14.5 3.8V8H19M8 12h8M8 15.5h8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
       Calendar:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M7.5 3v4M16.5 3v4M4 9h16M8 13h2m4 0h2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>'
     };
-    const appData = {
+    // Content for the lightweight local desktop apps; these are in-game mock apps, not external services.
+  const appData = {
       Messages:{icon:"▣",title:"Messages"},
       Browser:{icon:"◎",title:"Browser",html:'<div class="browser-toolbar">‹　 ›　 ↻　<div>https://school-portal.local/results</div></div><div class="browser-page"><small>SCHOOL PORTAL</small><h2>Welcome back</h2><p>Your school updates and notices will appear here.</p><div class="browser-card"><b>Class 10 result notice</b><p>Results will be available tomorrow.</p></div></div>'},
       Files:{icon:"▰",title:"File Explorer",html:'<div class="file-toolbar">⌂　 This PC　›　Documents</div><div class="file-grid"><div>📁　School</div><div>📁　Photos</div><div>📁　Minecraft</div><div>📄　homework.txt</div></div>'},
@@ -78,7 +83,8 @@
     const openApps=new Map();
     let chatLog=null,chatChoices=null,onMessagesOpen=null;
     function focus(node){node.style.display="flex";node.style.zIndex="30";}
-    function openMessages(){
+    // Create or focus the Friends group window, including tabs and window controls.
+  function openMessages(){
       if(openApps.has("Messages")){const v=openApps.get("Messages");focus(v.node);chatLog=v.log;chatChoices=v.choices;return;}
       const w=add(area,"section","desktop-window chat-window");
       const bar=add(w,"div","window-titlebar");
@@ -93,7 +99,8 @@
       openApps.set("Messages",{node:w,log,choices});chatLog=log;chatChoices=choices;focus(w);
       if(onMessagesOpen){const start=onMessagesOpen;onMessagesOpen=null;start();}
     }
-    function openApp(name){
+    // Open/focus a utility app window and wire its minimise, maximise and close controls.
+  function openApp(name){
       if(name==="Messages"){openMessages();return;}
       if(openApps.has(name)){focus(openApps.get(name).node);return;}
       const data=appData[name],w=add(area,"section","desktop-window utility-window"),bar=add(w,"div","window-titlebar");
@@ -118,6 +125,7 @@
     return ui;
   }
 
+  // Render one chat bubble, styling the player's replies differently from friends' messages.
   function bubble(log, sender, text) {
     const mine = sender === "You";
     const msg = add(log, "div", mine ? "msg me" : "msg");
@@ -130,6 +138,7 @@
     add(parent, "button", "", label).addEventListener("click", fn);
   }
 
+  // Phone notifications are queued so incoming messages appear one at a time.
   // ---------- Phone popup ----------
   // Messages wait in a queue so two never overlap.
   const queue = [];
@@ -158,6 +167,7 @@
 
   // ---------- Laptop chat ----------
   // Each part: friends' messages, then the replies you can choose from.
+  // Chapter-opening group conversation: each segment contains friend messages and reply choices.
   const chat = [
     {
       lines: [["Rohan", "GUYS. Class 10 results are TOMORROW."], ["Sneha", "Don't remind me. I can't stop checking the time."]],
@@ -177,6 +187,7 @@
     }
   ];
 
+  // Start or resume the Friends conversation; finishing it advances the objective and story flag.
   function openChat() {
     const ui = openPanel("💻 Friends group");
 
