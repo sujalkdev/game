@@ -27,13 +27,18 @@
     };
 
     const applyRoomLighting = (enabled) => {
+      // map.js owns the physical switch state and fixture placement. Reuse that
+      // controller so the graphics setting cannot overwrite wall-switch values.
+      if (typeof Game.setRoomLights === "function") {
+        Game.setRoomLights(enabled);
+        return;
+      }
       S.traverse((o) => {
-        if (o.isHemisphereLight) o.intensity = enabled ? 0.8 : 0;
-        if (o.isDirectionalLight) o.intensity = enabled ? 0.12 : 0;
+        if (o.isHemisphereLight) o.intensity = enabled ? 1.6 : 0.9;
+        if (o.isDirectionalLight) o.intensity = enabled ? 0.3 : 0.12;
         if (o.isPointLight) {
-          // Keep practical lights subtle and warm; map.js places them at fixtures.
-          o.intensity = enabled ? 2.2 : 0;
-          o.distance = 8;
+          o.intensity = enabled ? 4.5 : 0;
+          o.distance = 12;
           o.decay = 2;
           o.color.set(0xffc98b);
         }
