@@ -11,6 +11,7 @@
   }
 
   // White: capital letters. Black: small letters. White to move: rook e1 to e8 is mate.
+  // Fixed chess puzzle position; the player must find the intended mate-in-one move.
   const start = { g1: "K", e1: "R", c3: "N", a2: "P", f2: "P", g2: "P", h2: "P",
                   g8: "k", a5: "n", a7: "p", b7: "p", f7: "p", g7: "p", h7: "p" };
   const symbols = { k: "♚", r: "♜", n: "♞", p: "♟" };
@@ -34,6 +35,7 @@
     return node;
   }
 
+  // Build the chess overlay, track the selected square and validate the player's move.
   function openPuzzle() {
     const wasLocked = Game.locked;
     Game.locked = true;
