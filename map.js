@@ -307,8 +307,17 @@
       put("box", G(0xffd99a), x + s * (w / 2 - 0.42), 3.14, z, 0.03, 0.029, d - 0.84);
     });
   }
-  const tube = (x, z) => { box(0xdddddd, x, 2.62, z, 1.25, 0.1, 0.05); put("cyl", G(0xfffbe8), x, 2.55, z, 0.05, 1.2, 0.05); 
-    for (let i = -5; i <= 5; i++) put("ball", G(0xfffbe8), x + i * 0.11, 2.55, z, 0.12, 0.08, 0.08); };
+  const tubeLights = [];
+  const tube = (x, z) => {
+    box(0xdddddd, x, 2.62, z, 1.25, 0.1, 0.05);
+    put("cyl", G(0xfffbe8), x, 2.55, z, 0.05, 1.2, 0.05);
+    for (let i = -5; i <= 5; i++) put("ball", G(0xfffbe8), x + i * 0.11, 2.55, z, 0.12, 0.08, 0.08);
+    const practical = new THREE.PointLight(0xfff0d8, 0.75, 4.2, 2);
+    practical.position.set(x, 2.48, z);
+    practical.name = "TubeLight";
+    S.add(practical);
+    tubeLights.push(practical);
+  };
   function ac(x, z, face) {
     soft(M(0xf5f5f2), x, 2.55, z + face * 0.14, 1.1, 0.34, 0.26);
     box(0x555a60, x, 2.43, z + face * 0.27, 0.9, 0.03, 0.02);
@@ -705,14 +714,15 @@
   // ---------- Lights ----------
   const old = Number(THREE.REVISION) < 155;
   S.children.forEach((l) => {
-    if (l.isHemisphereLight) { l.color.set(0xffe6c4); l.groundColor.set(0x6a503a); l.intensity = old ? 0.55 : 1.6; }
-    if (l.isDirectionalLight) l.intensity = old ? 0.1 : 0.3;
+    if (l.isHemisphereLight) { l.color.set(0xfff0df); l.groundColor.set(0x75685c); l.intensity = old ? 0.4 : 0.55; }
+    if (l.isDirectionalLight) l.intensity = old ? 0.06 : 0.12;
   });
   // Only the chandeliers on the active floor illuminate the room.
   function lightFloor(club) {
     chandelierLights.forEach((light) => {
       light.visible = club ? light.position.x > 20 : light.position.x < 20;
     });
+    tubeLights.forEach((light) => { light.visible = !club; });
   }
   [[-9.2, 6.9], [1.5, -4], [1.5, 4],
    [31.5, -4], [31.5, 4], [37, -4], [37, 4], [45, -4], [45, 4]].forEach(([x, z]) => chandelier(x, z));
