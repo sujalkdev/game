@@ -63,8 +63,8 @@
 
     /* Laptop desktop shell and app windows */
     .lapchat { padding:0; background:rgba(5,9,16,.76); }
-    .lapchat .desktop-shell { position:relative; display:flex; flex-direction:column; width:min(86vw,1120px); height:min(72vh,700px);
-      min-height:390px; overflow:hidden; border:12px solid #10151c; border-bottom-width:15px; border-radius:16px 16px 7px 7px;
+    .lapchat .desktop-shell { position:relative; display:flex; flex-direction:column; width:min(58vw,780px); height:min(58vh,520px);
+      aspect-ratio:1.5; min-height:340px; overflow:hidden; border:10px solid #10151c; border-bottom-width:12px; border-radius:14px 14px 6px 6px;
       background:#17283a; box-shadow:0 28px 90px #000b,inset 0 0 0 1px #ffffff26; color:#172333; }
     .lapchat .desktop-topbar { height:32px; flex:0 0 32px; display:flex; align-items:center; justify-content:space-between; padding:0 15px;
       color:#e8eef8; background:#172638e8; font-size:10px; letter-spacing:.08em; }
@@ -114,7 +114,7 @@
     .lapchat .calendar-page h2 { font-size:48px; color:#426db2; }
     .lapchat .desktop-shortcuts.show { display:flex; }
     @media(max-width:640px) {
-      .lapchat .desktop-shell { width:96vw; height:74vh; min-height:340px; border-width:6px; }
+      .lapchat .desktop-shell { width:92vw; height:62vh; min-height:300px; aspect-ratio:auto; border-width:6px; }
       .lapchat .desktop-shortcuts { display:none; }
       .lapchat .desktop-window { width:94%; height:84%; }
       .lapchat .utility-window { width:78%; height:65%; }
