@@ -14,6 +14,7 @@
   const hint = make(document.body, "div", "position:fixed;left:50%;top:65%;transform:translateX(-50%);z-index:6;" +
     "display:none;max-width:85%;padding:10px 16px;border-radius:10px;background:rgba(0,0,0,.75);color:#fff;text-align:center");
   let timer;
+  // Show a contextual hint without replacing the main objective text.
   function say(text) {
     hint.textContent = text;
     hint.style.display = "block";
@@ -21,6 +22,7 @@
     timer = setTimeout(() => { hint.style.display = "none"; }, 2500);
   }
 
+  // Full-screen chapter-ending fade, called after the dinner and sleep steps are complete.
   function fadeOut() {
     Game.locked = true;
     Game.objective("");
@@ -60,6 +62,7 @@
     });
   });
 
+  // Bed interaction is gated by the dinner step; sleeping completes the chapter ending.
   Game.use("Bed", "Sleep", () => {
     if (Game.locked) return;
     if (!Game.done("ate")) return say("Not yet. Have dinner first.");
