@@ -8,7 +8,31 @@
     const S = Game.scene, r = Game.renderer;
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.15;
+    // Pass 3 — soft, low-angle directional shadows.
+    // Reuse the existing key light to keep one coherent shadow direction.
+    r.shadowMap.enabled = true;
+    r.shadowMap.type = THREE.PCFSoftShadowMap;
+    let keyLight = null;
+    S.traverse((o) => { if (!keyLight && o.isDirectionalLight) keyLight = o; });
+    if (keyLight) {
+      keyLight.position.set(-12, 9, 10);
+      keyLight.target.position.set(0, 0, 0);
+      S.add(keyLight.target);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.set(2048, 2048);
+      keyLight.shadow.camera.left = -55;
+      keyLight.shadow.camera.right = 55;
+      keyLight.shadow.camera.top = 55;
+      keyLight.shadow.camera.bottom = -55;
+      keyLight.shadow.camera.near = 0.5;
+      keyLight.shadow.camera.far = 100;
+      keyLight.shadow.bias = -0.00018;
+      keyLight.shadow.normalBias = 0.025;
+      keyLight.shadow.radius = 4;
+      keyLight.shadow.camera.updateProjectionMatrix();
+    }
     S.traverse((o) => {
+      if (o.isMesh && o.name !== "AtmosphericSkyDome") { o.castShadow = true; o.receiveShadow = true; }
       if (o.isHemisphereLight) o.intensity = 0.8;
       if (o.isDirectionalLight) o.intensity = 0.12;
       if (o.isPointLight) { o.intensity = 16; o.distance = 14; o.color.set(0xffc383); }
