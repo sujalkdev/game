@@ -268,7 +268,7 @@
       new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
     );
     target.name = name;
-    target.position.set(x, 1.3, z);
+    target.position.set(x + (alongX ? 0 : 0.22), 1.3, z + (alongX ? (z < 0 ? -0.22 : 0.22) : 0));
     S.add(target);
     roomLightSwitches.push({ name, target });
     Game.use(name, roomLightsOn ? "Turn room lights off" : "Turn room lights on", () => setRoomLights(!roomLightsOn));
