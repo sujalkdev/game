@@ -413,7 +413,7 @@
   books(-7.9, 0.89, -8.55, 5);
   shelf(-7.2, -8.74);
   const laptop = group("Laptop", -7.22, 0.76, -8.35);
-  laptop.scale.set(0.34, 0.34, 0.34); // uniform scale: ~36.7 x 24.5 cm base and a ~14-inch visible display
+  laptop.scale.set(0.36, 0.36, 0.36); // ~38.9 x 25.9 cm chassis with a 15.6-inch visible display
   // Compact, believable laptop: aluminium base, hinge, display bezel and a lit screen.
   const laptopBody = new THREE.MeshStandardMaterial({ color: 0x343a43, metalness: 0.72, roughness: 0.28 });
   const laptopEdge = new THREE.MeshStandardMaterial({ color: 0x89939e, metalness: 0.78, roughness: 0.32 });
@@ -427,10 +427,10 @@
     }
   }
   mesh(M(0x252a31), 0, 0.061, 0.185, 0.31, 0.009, 0.13, laptop); // subtle trackpad
-  // Screen is deliberately shorter than the keyboard deck is deep: a 16:10-ish 14-inch panel.
-  mesh(laptopBody, 0, 0.39, -0.32, 0.98, 0.61, 0.045, laptop);
-  mesh(screenGlass, 0, 0.39, -0.292, 0.92, 0.55, 0.008, laptop);
-  mesh(G(0x8fd0ff), 0, 0.39, -0.286, 0.88, 0.51, 0.004, laptop);
+  // Larger 16:9 display: 15.6-inch visible panel with a slim, balanced bezel.
+  mesh(laptopBody, 0, 0.39, -0.32, 1.02, 0.64, 0.045, laptop);
+  mesh(screenGlass, 0, 0.39, -0.292, 0.98, 0.58, 0.008, laptop);
+  mesh(G(0x8fd0ff), 0, 0.39, -0.286, 0.96, 0.54, 0.004, laptop);
   mesh(M(0x343a43), 0, 0.075, -0.32, 0.82, 0.025, 0.045, laptop); // hinge
   wardrobe(-10.07, -3.6, 2, 2.4, 1);
   curtain(-9.1, -8.92, 1);
