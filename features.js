@@ -225,7 +225,7 @@
     Game.camera.position.set(-8.2, 1.6, -6.7);
     Game.sit(desk);
     Game.camera.position.y = 1.15;
-    // Keep the laptop desktop closed until the player interacts with the laptop.
+    setTimeout(Game.openChat, 700);
   });
 
   // Crouching
