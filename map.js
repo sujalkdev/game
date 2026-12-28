@@ -248,36 +248,30 @@
   let roomLights = [];
   let roomLightsOn = true;
   let switchboardId = 0;
+  const roomLightSwitches = [];
+  function setRoomLights(on) {
+    roomLightsOn = on;
+    roomLights.forEach((light) => { light.intensity = on ? 2.2 : 0; });
+    roomLightSwitches.forEach(({ name }) => {
+      Game.use(name, on ? "Turn room lights off" : "Turn room lights on", () => setRoomLights(!roomLightsOn));
+    });
+  }
   function switchboard(x, z, alongX) {
     const b = (c, w, h, d, o) => box(c, x + (alongX ? o : 0), 1.3, z + (alongX ? 0 : o), alongX ? w : d, h, alongX ? d : w);
     b(0xf4f4f0, 0.34, 0.2, 0.03, 0);
     [-0.1, -0.03, 0.04, 0.11].forEach((o) => b(0x8a8a85, 0.04, 0.08, 0.05, o));
 
-    // A real named target makes the decorative wall switches interactable.
-    const id = ++switchboardId;
+    // Give each wall switch its own nearby, named interaction target.
+    const name = "RoomLightSwitch" + (++switchboardId);
     const target = new THREE.Mesh(
       new THREE.BoxGeometry(0.42, 0.34, 0.2),
       new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
     );
-    target.name = "RoomLightSwitch" + id;
+    target.name = name;
     target.position.set(x, 1.3, z);
     S.add(target);
-    Game.use(target.name, roomLightsOn ? "Turn room lights off" : "Turn room lights on", () => {
-      roomLightsOn = !roomLightsOn;
-      roomLights.forEach((light) => { light.intensity = roomLightsOn ? 2.2 : 0; });
-      // Keep every switch prompt in sync, whichever switch was used.
-      for (let n = 1; n <= switchboardId; n++) {
-        const name = "RoomLightSwitch" + n;
-        Game.use(name, roomLightsOn ? "Turn room lights off" : "Turn room lights on", () => {
-          roomLightsOn = !roomLightsOn;
-          roomLights.forEach((light) => { light.intensity = roomLightsOn ? 2.2 : 0; });
-          for (let k = 1; k <= switchboardId; k++) {
-            const switchName = "RoomLightSwitch" + k;
-            Game.use(switchName, roomLightsOn ? "Turn room lights off" : "Turn room lights on", Game.uses?.[switchName]?.fn || (() => {}));
-          }
-        });
-      }
-    });
+    roomLightSwitches.push({ name, target });
+    Game.use(name, roomLightsOn ? "Turn room lights off" : "Turn room lights on", () => setRoomLights(!roomLightsOn));
   }
   function chandelier(x, z) {
     cyl(0xc7a873, x, 2.95, z, 0.05, 0.5);
