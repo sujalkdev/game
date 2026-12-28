@@ -17,6 +17,28 @@
         m.needsUpdate = true;
       });
     });
+    // Pass 2 — low-cost diffuse global-illumination approximation.
+    // The ambient term represents light scattered many times by room surfaces;
+    // the hemisphere term adds a gentle warm floor bounce and cooler upper fill.
+    // A low-order spherical-harmonics LightProbe adds directional diffuse fill without
+    // introducing dozens of expensive real-time bounce lights.
+    const indirectFill = new THREE.AmbientLight(0xffe3c2, 0.16);
+    indirectFill.name = "IndirectAmbientFill";
+    S.add(indirectFill);
+
+    const bounceProbe = new THREE.LightProbe();
+    bounceProbe.name = "DiffuseBounceLightProbe";
+    bounceProbe.intensity = 0.32;
+    bounceProbe.sh.coefficients[0].set(0.42, 0.36, 0.29);
+    bounceProbe.sh.coefficients[1].set(0.015, 0.018, 0.02);
+    bounceProbe.sh.coefficients[2].set(0.035, 0.028, 0.018);
+    bounceProbe.sh.coefficients[3].set(0.01, 0.012, 0.014);
+    bounceProbe.sh.coefficients[4].set(0.008, 0.007, 0.005);
+    bounceProbe.sh.coefficients[5].set(0.012, 0.01, 0.008);
+    bounceProbe.sh.coefficients[6].set(0.018, 0.014, 0.009);
+    bounceProbe.sh.coefficients[7].set(0.006, 0.007, 0.008);
+    bounceProbe.sh.coefficients[8].set(0.004, 0.004, 0.003);
+    S.add(bounceProbe);
     const c = document.createElement("canvas");
     c.width = c.height = 64;
     const g = c.getContext("2d");
