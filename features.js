@@ -261,6 +261,8 @@
   // Crouching
   const crouch = make(document.body, "button", "hud", "⤓");
   crouch.style.cssText = "right:calc(24px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom));top:auto;width:60px;height:60px;border-radius:50%;font-size:28px";
+  // The on-screen crouch control is mobile-only; desktop players use the C key if needed.
+  if (!matchMedia("(pointer: coarse)").matches) crouch.remove();
   // Crouch key/button also stands the player up when currently seated.
   const toggle = () => {
     if (Game.locked) return;
