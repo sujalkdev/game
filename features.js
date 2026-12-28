@@ -1,5 +1,6 @@
 // features.js: sitting, crouching, phone, laptop desktop and on/off switches.
 (function () {
+  // Inject styles for the phone, laptop desktop, HUD and device windows.
   const style = document.createElement("style");
   style.textContent = `
     #objective { right: 70px !important; }
@@ -139,6 +140,7 @@
     }
   `;
   document.head.appendChild(style);
+  // Small DOM helper used by the legacy phone/laptop fallback UI.
   const make = (parent, tag, cls, text) => {
     const n = document.createElement(tag);
     n.className = cls || "";
@@ -148,6 +150,7 @@
   };
 
   // A phone or laptop screen with app icons.
+  // Legacy device shell: simple app launcher and content area used as a fallback.
   function device(kind, title, apps) {
     if (Game.locked) return;
     Game.locked = true;
@@ -180,6 +183,7 @@
     home();
   }
 
+  // Phone overlay keeps a message history and exposes an on-screen phone button.
   const history = [], show = Phone.show;
   Phone.show = (sender, message, done) => { history.unshift(sender + ": " + message); show(sender, message, done); };
   const objective = () => document.getElementById("objective").textContent || "Nothing for now.";
@@ -208,6 +212,7 @@
   const free = (s) => !busy.some(([x, z]) => Math.hypot(s.x - x, s.z - z) < 0.4);
   const forward = new THREE.Vector3();
   const ray = new THREE.Ray(), point = new THREE.Vector3();
+  // Offer Sit only when a free chair is nearby and falls under the player's gaze.
   function seatInView() {
     const p = Game.camera.position;
     Game.camera.getWorldDirection(forward);
@@ -226,18 +231,37 @@
   Game.extra = () => (Game.seat ? { promptText: "Stand up", fn: Game.stand } : null);
 
   // The story opens with him at his desk, laptop open, friends texting
+  // Opening sequence: wait for the desk chair, seat the player, then launch the Friends conversation.
   addEventListener("load", () => {
-    const desk = (Game.seats || []).find((s) => Math.hypot(s.x + 7.2, s.z + 7.7) < 0.3);
-    if (!desk) return;
-    Game.camera.position.set(-8.2, 1.6, -6.7);
-    Game.sit(desk);
-    Game.camera.position.y = 1.15;
-    setTimeout(Game.openChat, 700);
+    // The world is built by map.js before this starts. Retry briefly in case the desk chair
+    // has not been registered yet; never launch the opening conversation before seating succeeds.
+    let attempts = 0;
+    const seatAndStart = () => {
+      const desk = (Game.seats || []).find((s) => Math.hypot(s.x + 7.2, s.z + 7.7) < 0.3);
+      if (!desk) {
+        if (attempts++ < 120) requestAnimationFrame(seatAndStart);
+        return;
+      }
+
+      // Place the player at the desk, then use the shared seating function before showing any UI.
+      Game.camera.position.set(-8.2, 1.6, -6.7);
+      Game.sit(desk);
+      Game.camera.position.y = 1.15;
+
+      // Let the seated camera render once, then launch the automatic opening Friends conversation.
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          if (Game.seat === desk && typeof Game.openChat === "function") Game.openChat();
+        }, 700);
+      });
+    };
+    seatAndStart();
   });
 
   // Crouching
   const crouch = make(document.body, "button", "hud", "⤓");
   crouch.style.cssText = "right:calc(24px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom));top:auto;width:60px;height:60px;border-radius:50%;font-size:28px";
+  // Crouch key/button also stands the player up when currently seated.
   const toggle = () => {
     if (Game.locked) return;
     if (Game.seat) Game.stand(); else Game.crouch = !Game.crouch;
@@ -269,7 +293,8 @@
     const tv = thing("TV", -6.8, 1.45, 8.69);
     const off = part(tv, new THREE.BoxGeometry(1.76, 0.96, 0.004), new THREE.MeshBasicMaterial({ color: 0x050506 }), 0);
 
-    function toggleUse(name, on, apply) {
+    // Shared switch handler for interactive room objects such as the desk lamp and television.
+  function toggleUse(name, on, apply) {
       apply(on);
       Game.use(name, on ? "Turn off" : "Turn on", () => toggleUse(name, !on, apply));
     }
