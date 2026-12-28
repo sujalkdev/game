@@ -56,7 +56,11 @@
     closeLaptop.type = "button";
     closeLaptop.title = "Close laptop";
     closeLaptop.setAttribute("aria-label", "Close laptop");
+    // Keep the laptop locked open while the chapter's opening conversation is in progress.
+    let canCloseLaptop = Game.done("chat_done");
+    closeLaptop.style.display = canCloseLaptop ? "" : "none";
     closeLaptop.addEventListener("click", () => {
+      if (!canCloseLaptop) return;
       overlay.remove();
       Game.locked = wasLocked;
       if (document.fullscreenElement === shell && document.exitFullscreen) document.exitFullscreen().catch(() => {});
@@ -92,7 +96,12 @@
       Calendar:{icon:"▦",title:"Calendar",html:'<div class="calendar-page"><small>DECEMBER</small><h2>28</h2><b>Sunday</b><p>Tomorrow — Class 10 results</p></div>'}
     };
     const openApps=new Map();
-    let chatLog=null,chatChoices=null,onMessagesOpen=null;
+    let chatLog=null,chatChoices=null,onMessagesOpen=null,messagesCloseButton=null;
+    const enableConversationClose = () => {
+      canCloseLaptop = true;
+      closeLaptop.style.display = "";
+      if (messagesCloseButton) messagesCloseButton.style.display = "";
+    };
     function focus(node){node.style.display="flex";node.style.zIndex="30";}
     // Create or focus the Friends group window, including tabs and window controls.
   function openMessages(){
@@ -102,6 +111,9 @@
       add(bar,"span","window-app-icon","▣");add(bar,"strong","window-caption","Messages");
       const controls=add(bar,"div","window-controls");
       const min=add(controls,"button","window-control","—"),max=add(controls,"button","window-control","□"),close=add(controls,"button","window-control close-window","×");
+      // The Friends chat cannot be dismissed until the opening conversation is complete.
+      messagesCloseButton = close;
+      close.style.display = Game.done("chat_done") ? "" : "none";
       const tabs=add(w,"div","window-tabs");add(tabs,"span","window-tab active","Friends group");
       add(w,"div","chat-status","●  3 friends · Class 10 group");
       const log=add(w,"div","log chat-log"),choices=add(w,"div","chat-actions");
@@ -131,7 +143,7 @@
       const task=add(taskApps,"button","taskbar-app","");
       task.innerHTML=icons[name];task.title=name;task.setAttribute("aria-label",name);task.onclick=()=>openApp(name);
     });
-    const ui={get log(){return chatLog;},get choices(){return chatChoices;},openMessages,set onMessagesOpen(fn){onMessagesOpen=fn;},close(){overlay.remove();Game.locked=wasLocked;}};
+    const ui={get log(){return chatLog;},get choices(){return chatChoices;},openMessages,set onMessagesOpen(fn){onMessagesOpen=fn;},enableClose:enableConversationClose,close(){if(!canCloseLaptop)return;overlay.remove();Game.locked=wasLocked;}};
     startButton.onclick=()=>shortcuts.classList.toggle("show");
     return ui;
   }
@@ -231,9 +243,9 @@
     }
 
     function finish() {
-      ui.close();
-      Game.objective("Find the food menu in your parents' room");
       Game.complete("chat_done");
+      ui.enableClose();
+      Game.objective("Find the food menu in your parents' room");
     }
 
     ui.onMessagesOpen = play;
