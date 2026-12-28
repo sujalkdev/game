@@ -901,6 +901,60 @@
   painting(49, 2.5, false, -1, 0x2f6f8f); painting(33, -3, false, 1, 0xb5793a);
   [[33.6, -8.4], [33.6, 8.4], [48.4, 8.4], [48.4, -8.4]].forEach(([x, z]) => plant(x, z));
 
+  // Pass 10 — GPU-animated dust motes, kept subtle so they read as atmosphere rather than sparks.
+  const moteCount = 180;
+  const motePositions = new Float32Array(moteCount * 3);
+  const moteSeeds = new Float32Array(moteCount);
+  for (let i = 0; i < moteCount; i++) {
+    // Scatter motes through both the apartment and clubhouse footprints.
+    const inClub = i % 3 === 0;
+    motePositions[i * 3] = inClub ? 30 + Math.random() * 20 : -17 + Math.random() * 35;
+    motePositions[i * 3 + 1] = 0.35 + Math.random() * 2.65;
+    motePositions[i * 3 + 2] = -9 + Math.random() * 18;
+    moteSeeds[i] = Math.random() * Math.PI * 2;
+  }
+  const moteGeometry = new THREE.BufferGeometry();
+  moteGeometry.setAttribute("position", new THREE.BufferAttribute(motePositions, 3));
+  moteGeometry.setAttribute("aSeed", new THREE.BufferAttribute(moteSeeds, 1));
+  const moteMaterial = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 } },
+    vertexShader: `
+      uniform float uTime;
+      attribute float aSeed;
+      varying float vAlpha;
+      void main() {
+        vec3 p = position;
+        float t = uTime * 0.22 + aSeed;
+        p.x += sin(t * 0.7) * 0.16;
+        p.y += sin(t + aSeed * 0.3) * 0.22 + mod(uTime * (0.035 + fract(aSeed) * 0.025), 0.65);
+        p.z += cos(t * 0.55) * 0.14;
+        vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+        gl_PointSize = clamp((1.4 + fract(aSeed * 7.13) * 2.2) * (90.0 / max(1.0, -mvPosition.z)), 1.0, 4.0);
+        vAlpha = 0.12 + fract(aSeed * 3.7) * 0.2;
+      }
+    `,
+    fragmentShader: `
+      varying float vAlpha;
+      void main() {
+        vec2 p = gl_PointCoord - 0.5;
+        float d = length(p);
+        float soft = smoothstep(0.5, 0.05, d);
+        gl_FragColor = vec4(1.0, 0.82, 0.62, vAlpha * soft);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    toneMapped: false
+  });
+  const dustMotes = new THREE.Points(moteGeometry, moteMaterial);
+  dustMotes.name = "GPUDustMotes";
+  dustMotes.frustumCulled = false;
+  dustMotes.onBeforeRender = () => { moteMaterial.uniforms.uTime.value = performance.now() * 0.001; };
+  S.add(dustMotes);
+  Game.dustMotes = dustMotes;
+
   // Finalize instanced geometry after all rooms and props have been registered.
   // ---------- Build the instanced meshes ----------
   batches.forEach(({ shape, m, list }) => {
