@@ -4,6 +4,39 @@
   Game.addWall = (m) => { walls.push(m); add(m); };
   addEventListener("load", () => {
     const S = Game.scene, r = Game.renderer;
+    // Keep the existing in-game settings menu functional without re-enabling
+    // experimental rendering effects. The original lighting remains the default.
+    const savedLights = [];
+    S.traverse((o) => {
+      if (o.isHemisphereLight || o.isDirectionalLight || o.isPointLight) {
+        savedLights.push({ light: o, intensity: o.intensity, color: o.color && o.color.clone(), distance: o.distance });
+      }
+    });
+    const graphics = Game.graphics = {
+      entries: {},
+      register(id, label, enabled, apply, implemented = true) {
+        this.entries[id] = { id, label, enabled: !!enabled, apply, implemented };
+      },
+      set(id, value) {
+        const entry = this.entries[id];
+        if (!entry || !entry.implemented) return;
+        entry.enabled = !!value;
+        if (entry.apply) entry.apply(entry.enabled);
+      },
+      preset(name) {
+        const ratio = name === "Low" ? 0.85 : name === "Medium" ? 1.15 : name === "High" ? 1.5 : 2;
+        r.setPixelRatio(Math.min(window.devicePixelRatio || 1, ratio));
+        r.setSize(window.innerWidth, window.innerHeight);
+        this.quality = name;
+      }
+    };
+    graphics.register("roomLighting", "Original room lighting", true, (on) => {
+      savedLights.forEach(({ light, intensity, color, distance }) => {
+        light.intensity = on ? intensity : 0;
+        if (color && light.color) light.color.copy(color);
+        if (distance !== undefined) light.distance = distance;
+      });
+    });
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.15;
     S.traverse((o) => {
