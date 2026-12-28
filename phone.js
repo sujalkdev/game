@@ -218,7 +218,7 @@
     ui.onMessagesOpen = play;
   }
 
-  Game.openLaptop = function () { return openPanel("💻 My laptop"); };
+  Game.openLaptop = openChat;
   Game.openChat = openChat;
   Game.use("Laptop", "Use laptop", () => {
     if (!Game.locked) openChat();
