@@ -149,7 +149,14 @@
       if (m && m.isMeshStandardMaterial && (m.normalMap || m.roughnessMap)) pbrMaterials.push(m);
     }));
     graphics.register("pbr", "PBR roughness and normal maps", true, (on) => {
-      pbrMaterials.forEach((m) => { m.normalScale.setScalar(on ? 0.22 : 0); m.roughness = on ? 0.86 : 1; m.needsUpdate = true; });
+      pbrMaterials.forEach((m) => {
+        if (!m.userData.graphicsPbrMaps) m.userData.graphicsPbrMaps = { normalMap: m.normalMap, roughnessMap: m.roughnessMap };
+        m.normalMap = on ? m.userData.graphicsPbrMaps.normalMap : null;
+        m.roughnessMap = on ? m.userData.graphicsPbrMaps.roughnessMap : null;
+        m.normalScale.setScalar(on ? 0.22 : 0);
+        m.roughness = on ? 0.86 : 1;
+        m.needsUpdate = true;
+      });
     });
     [
       ["wear","Procedural material wear"],["clearcoat","Clear coat materials"],["reflections","Wet-ground reflections"],
