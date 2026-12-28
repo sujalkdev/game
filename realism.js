@@ -158,6 +158,11 @@
         m.needsUpdate = true;
       });
     });
+    // Pass 10 — GPU vertex-shader dust motes.
+    graphics.register("particles", "GPU particles", true, (on) => {
+      if (Game.dustMotes) Game.dustMotes.visible = on;
+    });
+
     // Pass 9 — lightweight practical-light shafts plus restrained distance haze.
     // This is a low-cost volumetric impression, not a ray-marched volumetric renderer.
     const previousFog = S.fog || null;
@@ -251,7 +256,7 @@
       });
     });
     [
-      ["particles","GPU particles"],["motionblur","Per-object motion blur"],["bloom","HDR emissive bloom"]
+      ["motionblur","Per-object motion blur"],["bloom","HDR emissive bloom"]
     ].forEach(([id,label]) => graphics.register(id,label,false,null,false));
 
     // Pass 3 — soft, low-angle directional shadows.
