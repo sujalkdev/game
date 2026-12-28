@@ -101,66 +101,10 @@
       });
     });
 
-    // Pass 6 — subtle procedural wear: fine surface breakup, edge scuffing and floor-level grime.
-    // The shader uses world position so the pattern stays attached to the room as the camera moves.
-    const wearMaterials = [];
-    S.traverse((o) => [].concat(o.material || []).forEach((m) => {
-      if (!m || !m.isMeshStandardMaterial || m.userData.materialWearInstalled || m.userData.materialWearExcluded) return;
-      m.userData.materialWearInstalled = true;
-      const previousCompile = m.onBeforeCompile;
-      const previousKey = m.customProgramCacheKey;
-      m.onBeforeCompile = (shader, renderer) => {
-        if (previousCompile) previousCompile.call(m, shader, renderer);
-        shader.vertexShader = shader.vertexShader.replace(
-          "#include <common>",
-          "#include <common>\nvarying vec3 vMaterialWearWorld;"
-        );
-        shader.vertexShader = shader.vertexShader.replace(
-          "#include <project_vertex>",
-          `#include <project_vertex>
-            vec4 wearWorld = vec4(transformed, 1.0);
-            #ifdef USE_INSTANCING
-              wearWorld = instanceMatrix * wearWorld;
-            #endif
-            vMaterialWearWorld = (modelMatrix * wearWorld).xyz;
-          `
-        );
-        shader.fragmentShader = shader.fragmentShader.replace(
-          "#include <common>",
-          `#include <common>
-            varying vec3 vMaterialWearWorld;
-            uniform float uMaterialWear;
-            float wearHash(vec3 p) {
-              p = fract(p * 0.1031);
-              p += dot(p, p.yzx + 33.33);
-              return fract((p.x + p.y) * p.z);
-            }
-          `
-        );
-        shader.fragmentShader = shader.fragmentShader.replace(
-          "#include <color_fragment>",
-          `#include <color_fragment>
-            float wearNoise = wearHash(floor(vMaterialWearWorld * 13.0));
-            float wearFine = wearHash(floor(vMaterialWearWorld * 47.0));
-            float floorGrime = 1.0 - smoothstep(0.04, 0.62, max(vMaterialWearWorld.y, 0.0));
-            float scuff = smoothstep(0.72, 0.98, wearNoise) * 0.10;
-            float grime = floorGrime * (0.025 + wearFine * 0.035);
-            diffuseColor.rgb *= 1.0 - uMaterialWear * (scuff + grime);
-          `
-        );
-        m.userData.wearUniform = shader.uniforms.uMaterialWear = { value: m.userData.wearEnabled === false ? 0 : 0.72 };
-      };
-      m.customProgramCacheKey = () => (previousKey ? previousKey.call(m) : "") + "|material-wear-v1";
-      m.userData.wearEnabled = true;
-      wearMaterials.push(m);
-      m.needsUpdate = true;
-    }));
-    graphics.register("wear", "Procedural material wear", true, (on) => {
-      wearMaterials.forEach((m) => {
-        m.userData.wearEnabled = on;
-        if (m.userData.wearUniform) m.userData.wearUniform.value = on ? 0.72 : 0;
-      });
-    });
+    // Procedural wear shader disabled: it modified every standard/physical material
+    // and can cause the main room materials to fail compilation on some WebGL drivers.
+    // Keep the setting visible but unavailable until rebuilt and browser-tested.
+    graphics.register("wear", "Procedural material wear", false, null, false);
     [
       ["motionblur","Per-object motion blur"],["bloom","HDR emissive bloom"]
     ].forEach(([id,label]) => graphics.register(id,label,false,null,false));
