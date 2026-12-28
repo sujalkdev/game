@@ -1,6 +1,5 @@
 // map.js: apartment, corridors, working lift and clubhouse.
 (function () {
-  // World-building shortcuts and dimensions. Room props use a shared world-space coordinate grid.
   const S = Game.scene, V3 = THREE.Vector3, PI = Math.PI;
   const H = 3.2, T = 0.2;
 
@@ -37,9 +36,6 @@
     }
     g.strokeStyle = "#b9ad9c"; g.lineWidth = 2; g.strokeRect(0, 0, 256, 256);
   };
-  // Restore the original lightweight Lambert material pipeline.
-  // The procedural PBR data textures were introduced with the graphics overhaul
-  // and are being removed while the room-rendering regression is isolated.
   const lambert = (o) => new THREE.MeshLambertMaterial(o);
   const speckle = (g, base, cols, n, r) => {
     g.fillStyle = base; g.fillRect(0, 0, 256, 256);
@@ -49,11 +45,8 @@
     }
   };
   // Texture is placed by world position, so it keeps the same size on every object. size = metres per image.
-  function textured(draw, size, color, finish) {
-    const materialOptions = { map: canvasTex(256, 256, draw, 1, 1), color: color || 0xffffff, roughness: 0.88, metalness: 0.01 };
-    const m = finish
-      ? new THREE.MeshPhysicalMaterial({ ...materialOptions, ...finish })
-      : lambert({ ...materialOptions });
+  function textured(draw, size, color) {
+    const m = lambert({ map: canvasTex(256, 256, draw, 1, 1), color: color || 0xffffff });
     m.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader.replace("#include <project_vertex>", `#include <project_vertex>
         #ifdef USE_MAP
@@ -68,22 +61,18 @@
     m.customProgramCacheKey = () => "world" + size;
     return m;
   }
-  // Cache materials by colour so repeated furniture and architecture reuse GPU resources.
   const cache = {};
   const M = (c) => cache[c] || (cache[c] = lambert({ color: c }));
   const G = (c) => cache["g" + c] || (cache["g" + c] = new THREE.MeshBasicMaterial({ color: c }));
-  // Physical materials are reserved for varnished wood and polished stone.
-  const woodM = textured(wood, 1.2, undefined, { clearcoat: 0.16, clearcoatRoughness: 0.32 });
-  const marbleM = textured(marble, 1.2, undefined, { clearcoat: 0.28, clearcoatRoughness: 0.2 });
+  const woodM = textured(wood, 1.2);
+  const marbleM = textured(marble, 1.2);
   const tileM = textured((g) => {
     speckle(g, "#e6ded0", ["#d9d0c0", "#f1ebe0"], 2500, 2);
     g.strokeStyle = "#b3a996"; g.lineWidth = 2;
     [0, 128].forEach((x) => [0, 128].forEach((y) => g.strokeRect(x, y, 128, 128)));
   }, 1.6);
   const graniteM = textured((g) => speckle(g, "#24211f", ["#5a524a", "#0c0b0a", "#8d8072"], 4000, 3), 0.8);
-  const plasterM = textured((g) => speckle(g, "#eee4d2", ["#e8ddc9", "#f3ebdc"], 420, 2), 2.2);
-  // Keep wall plaster clean; the global wear shader made its fine texture look blotchy.
-  plasterM.userData.materialWearExcluded = true;
+  const plasterM = textured((g) => speckle(g, "#eee4d2", ["#e8ddc9", "#f3ebdc"], 3000, 4), 1.5);
   const weave = (g) => {
     g.fillStyle = "#ddd"; g.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 256; i += 4) {
@@ -117,7 +106,6 @@
     v.multiplyScalar(0.16).add(core);
     at.setXYZ(i, v.x, v.y, v.z);
   }
-  // Instanced batches reduce draw calls for repeated geometry and decorative props.
   const batches = new Map(), dummy = new THREE.Object3D();
   function put(shape, m, x, y, z, w, h, d, ry) {
     const key = shape + m.uuid;
@@ -159,7 +147,6 @@
   // ---------- Walls ----------
   // wall(true, z, x1, x2, doors) runs along x. wall(false, x, z1, z2, doors) runs along z.
   // Each door is [centre, width].
-  // Split a wall around its door openings, then build the remaining wall sections and trim.
   function wall(alongX, at, a, b, doors, T = 0.2) {
     const ext = alongX ? T / 2 : -T / 2;
     let from = a - ext;
@@ -183,33 +170,10 @@
     });
     run(from, end);
   }
-  const wetFloorOverlays = [];
-  const wetFloorMaterial = new THREE.MeshPhysicalMaterial({
-    color: 0xc8d2d8,
-    roughness: 0.24,
-    metalness: 0.025,
-    clearcoat: 0.42,
-    clearcoatRoughness: 0.18,
-    transparent: true,
-    opacity: 0.11,
-    depthWrite: false,
-    polygonOffset: true,
-    polygonOffsetFactor: -1,
-    side: THREE.DoubleSide
-  });
   function floor(m, x1, x2, z1, z2) {
     mesh(m, (x1 + x2) / 2, -0.05, (z1 + z2) / 2, x2 - x1, 0.1, z2 - z1);
-    const sheen = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1), wetFloorMaterial);
-    sheen.rotation.x = -Math.PI / 2;
-    sheen.position.set((x1 + x2) / 2, 0.004, (z1 + z2) / 2);
-    sheen.name = "WetFloorSheen";
-    sheen.userData.isWetFloorSheen = true;
-    S.add(sheen);
-    wetFloorOverlays.push(sheen);
     box(0xf6f1e6, (x1 + x2) / 2, H + 0.05, (z1 + z2) / 2, x2 - x1, 0.1, z2 - z1);
   }
-  Game.wetFloorOverlays = wetFloorOverlays;
-  Game.volumetricBeams = volumetricBeams;
 
   const shirtColour = (i) => [0xd6457a, 0x3f6fb5, 0xe09a2d, 0x3d8a5c, 0x7a4fd1][i % 5];
 
@@ -286,37 +250,11 @@
     b(0xf4f4f0, 0.34, 0.2, 0.03, 0);
     [-0.1, -0.03, 0.04, 0.11].forEach((o) => b(0x8a8a85, 0.04, 0.08, 0.05, o));
   }
-  const chandelierLights = [];
-  const volumetricBeams = [];
-  const beamMaterial = new THREE.MeshBasicMaterial({
-    color: 0xffd6a0,
-    transparent: true,
-    opacity: 0.028,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    side: THREE.DoubleSide,
-    toneMapped: false
-  });
-  function addLightShaft(x, y, z, radius, length) {
-    const beam = new THREE.Mesh(new THREE.ConeGeometry(radius, length, 24, 1, true), beamMaterial);
-    beam.position.set(x, y - length / 2, z);
-    beam.name = "VolumetricLightShaft";
-    beam.renderOrder = 2;
-    S.add(beam);
-    volumetricBeams.push(beam);
-  }
   function chandelier(x, z) {
     cyl(0xc7a873, x, 2.95, z, 0.05, 0.5);
     cyl(0xc7a873, x, 2.7, z, 0.7, 0.04);
     for (let i = 0; i < 8; i++)
       put("ball", G(0xffe3a3), x + Math.cos(i * PI / 4) * 0.35, 2.65, z + Math.sin(i * PI / 4) * 0.35, 0.12, 0.16, 0.12);
-    // The warm point light is physically placed at the chandelier, not at an unrelated room coordinate.
-    const bulbLight = new THREE.PointLight(0xffd19a, 1.8, 5.5, 2);
-    bulbLight.position.set(x, 2.58, z);
-    bulbLight.name = "ChandelierLight";
-    S.add(bulbLight);
-    chandelierLights.push(bulbLight);
-    addLightShaft(x, 2.58, z, 1.05, 2.15);
   }
   function fan(x, z) {
     cyl(0x6b5640, x, 3.02, z, 0.04, 0.36);
@@ -336,18 +274,8 @@
       put("box", G(0xffd99a), x + s * (w / 2 - 0.42), 3.14, z, 0.03, 0.029, d - 0.84);
     });
   }
-  const tubeLights = [];
-  const tube = (x, z) => {
-    box(0xdddddd, x, 2.62, z, 1.25, 0.1, 0.05);
-    put("cyl", G(0xfffbe8), x, 2.55, z, 0.05, 1.2, 0.05);
-    for (let i = -5; i <= 5; i++) put("ball", G(0xfffbe8), x + i * 0.11, 2.55, z, 0.12, 0.08, 0.08);
-    const practical = new THREE.PointLight(0xfff0d8, 0.75, 4.2, 2);
-    practical.position.set(x, 2.48, z);
-    practical.name = "TubeLight";
-    S.add(practical);
-    tubeLights.push(practical);
-    addLightShaft(x, 2.48, z, 0.72, 1.65);
-  };
+  const tube = (x, z) => { box(0xdddddd, x, 2.62, z, 1.25, 0.1, 0.05); put("cyl", G(0xfffbe8), x, 2.55, z, 0.05, 1.2, 0.05); 
+    for (let i = -5; i <= 5; i++) put("ball", G(0xfffbe8), x + i * 0.11, 2.55, z, 0.12, 0.08, 0.08); };
   function ac(x, z, face) {
     soft(M(0xf5f5f2), x, 2.55, z + face * 0.14, 1.1, 0.34, 0.26);
     box(0x555a60, x, 2.43, z + face * 0.27, 0.9, 0.03, 0.02);
@@ -362,7 +290,6 @@
     box(0xc7a873, x, 2.85, z + face * 0.23, 2.8, 0.08, 0.2);
   }
   const legs = (x, z, w, d, h) => [-1, 1].forEach((i) => [-1, 1].forEach((j) => cyl(0x3a2414, x + i * w / 2, h / 2, z + j * d / 2, 0.07, h)));
-  // Furniture builders create reusable room props; chair/sofa builders also register usable seats.
   function sofa(x, z, w, face, c) {
     (Game.seats || (Game.seats = [])).push({ x, z: z + face * 0.1, face });
     collide(x, z, w, 0.9, 0.45);
@@ -458,14 +385,13 @@
     cyl(0xd6457a, wx + side * 0.6, 0.08, sz + 0.1, 0.14, 0.16);
   }
 
-  // Private bedroom: bed, desk, chair, laptop, bookshelf and wardrobe.
   // ---------- Boy's room ----------
   const bed = group("Bed", -9.4, 0, -7.4);
   collide(0, 0, 1.5, 2.4, 0.5, bed);
   bedParts(-9.4, -7.4, 1.5, 0x3f6fb5);
   solid(woodM, -7.2, -8.45, 1.6, 0.75, 0.65);
   chair(-7.2, -7.7, -1);
-  // Invisible interaction target lets the player look at/click the desk chair to sit down.
+  // Invisible interaction target for the desk chair; preserves the sit-to-start opening.
   const deskSeat = Game.seats[Game.seats.length - 1];
   const deskChairTarget = new THREE.Mesh(
     new THREE.BoxGeometry(0.56, 1.05, 0.58),
@@ -481,6 +407,7 @@
   books(-7.9, 0.89, -8.55, 5);
   shelf(-7.2, -8.74);
   const laptop = group("Laptop", -7.22, 0.76, -8.35);
+  laptop.scale.set(0.54, 0.54, 0.54);
   laptop.scale.set(0.54, 0.54, 0.54); // 1.5x the previous laptop size; all chassis, display, keys and trackpad scale together
   // Compact, believable laptop: aluminium base, hinge, display bezel and a lit screen.
   const laptopBody = new THREE.MeshStandardMaterial({ color: 0x343a43, metalness: 0.72, roughness: 0.28 });
@@ -508,7 +435,6 @@
   soft(F(0x2b5d8a), -6.45, 0.12, -2.2, 0.5, 0.24, 0.6); // school bag and clothes
   soft(F(0xd6457a), -9.6, 0.75, -6.4, 0.45, 0.07, 0.35);
 
-  // Parents' bedroom: bed, menu, dresser and room decorations.
   // ---------- Parents' room ----------
   collide(-12.6, -7.4, 2.2, 2.4, 0.55);
   bedParts(-12.6, -7.4, 2.2, 0x7d2f45);
@@ -529,7 +455,6 @@
   box(0xbfe3ee, -10.66, 1.5, -3.4, 0.02, 1, 0.8);
   for (let i = 0; i < 5; i++) cyl(shirtColour(i), -10.9, 0.88, -3.8 + i * 0.18, 0.07, 0.14 + (i % 2) * 0.06);
 
-  // Guest bedroom and adjacent bathroom areas.
   // ---------- Guest room ----------
   collide(-1.9, -7.5, 1.7, 2.4, 0.5);
   bedParts(-1.9, -7.5, 1.7, 0x3d6b5c);
@@ -567,7 +492,6 @@
   switchboard(-0.5, 1.36, true);
   plant(-17.4, 0);
 
-  // Kitchen counters, appliances, utility fixtures and food props.
   // ---------- Kitchen and utility ----------
   solid(woodM, -17.5, 3.75, 0.65, 0.85, 3.9);
   put("box", graniteM, -17.47, 0.89, 3.75, 0.72, 0.08, 3.94);
@@ -606,7 +530,6 @@
   [-0.4, 0.4].forEach((o) => { cyl(0xc7a873, -1.5 + o, 0.78, 3.45, 0.14, 0.14); put("ball", G(0xffb020), -1.5 + o, 0.9, 3.45, 0.05, 0.1, 0.05); });
   for (let i = 0; i < 17; i++) ball(i % 2 ? 0xf28c28 : 0xf2c230, -2 + i * 0.062, 1.75 - Math.sin(i / 16 * PI) * 0.15, 3.58, 0.07);
 
-  // Shared family space: living room, dining area and balcony access.
   // ---------- Living and dining ----------
   const dining = group("DiningTable", -11.5, 0, 4.8);
   collide(0, 0, 1.2, 2.2, 0.8, dining);
@@ -693,7 +616,6 @@
   plate("CLUB", "Clubhouse", 33.03, 0, -1, 2.82);
 
   // ---------- Smooth animation ----------
-  // Time-based animation helper used for doors, lifts and other moving world objects.
   function tween(ms, step, done) {
     const t0 = performance.now();
     (function frame(now) {
@@ -704,7 +626,6 @@
     })();
   }
   // Hinged door with frame and handles. alongX: the wall runs along x. dir: which way it opens.
-  // Door builder creates its frame, hinged panel, handles and open/close interaction.
   function swingDoor(name, x, z, alongX, dir, w, wallT) {
     const g = group(name, alongX ? x - w / 2 : x, 0, alongX ? z : z - w / 2);
     const local = (m, along, y, side, len, h, t) =>
@@ -740,25 +661,28 @@
   mesh(M(0xc0392b), 0, 0.15, 0, 0.41, 0.31, 0.08, parcel);
   parcel.visible = false;
 
-  // Lighting setup for the apartment and clubhouse, including floor-specific illumination.
   // ---------- Lights ----------
   const old = Number(THREE.REVISION) < 155;
   S.children.forEach((l) => {
-    if (l.isHemisphereLight) { l.color.set(0xfff0df); l.groundColor.set(0x75685c); l.intensity = old ? 0.4 : 0.55; }
-    if (l.isDirectionalLight) l.intensity = old ? 0.06 : 0.12;
+    if (l.isHemisphereLight) { l.color.set(0xffe6c4); l.groundColor.set(0x6a503a); l.intensity = old ? 0.55 : 1.6; }
+    if (l.isDirectionalLight) l.intensity = old ? 0.1 : 0.3;
   });
-  // Only the chandeliers on the active floor illuminate the room.
+  const lights = [0, 1, 2, 3, 4, 5].map(() => {
+    const l = new THREE.PointLight(0xffb866, old ? 0.6 : 9, 12, old ? 1 : 1.8);
+    S.add(l);
+    return l;
+  });
+  // The same six lights move to whichever floor you are on.
   function lightFloor(club) {
-    chandelierLights.forEach((light) => {
-      light.visible = club ? light.position.x > 20 : light.position.x < 20;
-    });
-    tubeLights.forEach((light) => { light.visible = !club; });
+    const spots = club
+      ? [[31.5, -5], [31.5, 4], [37, -4], [37, 4], [45, -4], [45, 4]]
+      : [[-12.8, -5], [-7.5, -5], [-2, -4], [-15, 3], [-8, 5], [0.9, 0]];
+    spots.forEach(([x, z], i) => lights[i].position.set(x, 2.5, z));
   }
+  lightFloor(false);
   [[-9.2, 6.9], [1.5, -4], [1.5, 4],
    [31.5, -4], [31.5, 4], [37, -4], [37, 4], [45, -4], [45, 4]].forEach(([x, z]) => chandelier(x, z));
-  lightFloor(false);
 
-  // Lift system moves the player between the apartment and clubhouse floors.
   // ---------- Lifts (both floors are identical, 30 apart) ----------
   function lift(name, ox, targetX, prompt) {
     const x = ox + 1.5;
@@ -830,7 +754,6 @@
     requestAnimationFrame(watch);
   })();
 
-  // Upper-floor social area containing club rooms, seating, chess area and decorations.
   // ---------- Clubhouse ----------
   function table(x, z, w, d, h, top) {
     collide(x, z, w, d, h);
@@ -884,61 +807,6 @@
   painting(49, 2.5, false, -1, 0x2f6f8f); painting(33, -3, false, 1, 0xb5793a);
   [[33.6, -8.4], [33.6, 8.4], [48.4, 8.4], [48.4, -8.4]].forEach(([x, z]) => plant(x, z));
 
-  // Pass 10 — GPU-animated dust motes, kept subtle so they read as atmosphere rather than sparks.
-  const moteCount = 180;
-  const motePositions = new Float32Array(moteCount * 3);
-  const moteSeeds = new Float32Array(moteCount);
-  for (let i = 0; i < moteCount; i++) {
-    // Scatter motes through both the apartment and clubhouse footprints.
-    const inClub = i % 3 === 0;
-    motePositions[i * 3] = inClub ? 30 + Math.random() * 20 : -17 + Math.random() * 35;
-    motePositions[i * 3 + 1] = 0.35 + Math.random() * 2.65;
-    motePositions[i * 3 + 2] = -9 + Math.random() * 18;
-    moteSeeds[i] = Math.random() * Math.PI * 2;
-  }
-  const moteGeometry = new THREE.BufferGeometry();
-  moteGeometry.setAttribute("position", new THREE.BufferAttribute(motePositions, 3));
-  moteGeometry.setAttribute("aSeed", new THREE.BufferAttribute(moteSeeds, 1));
-  const moteMaterial = new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 } },
-    vertexShader: `
-      uniform float uTime;
-      attribute float aSeed;
-      varying float vAlpha;
-      void main() {
-        vec3 p = position;
-        float t = uTime * 0.22 + aSeed;
-        p.x += sin(t * 0.7) * 0.16;
-        p.y += sin(t + aSeed * 0.3) * 0.22 + mod(uTime * (0.035 + fract(aSeed) * 0.025), 0.65);
-        p.z += cos(t * 0.55) * 0.14;
-        vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
-        gl_Position = projectionMatrix * mvPosition;
-        gl_PointSize = clamp((1.4 + fract(aSeed * 7.13) * 2.2) * (90.0 / max(1.0, -mvPosition.z)), 1.0, 4.0);
-        vAlpha = 0.12 + fract(aSeed * 3.7) * 0.2;
-      }
-    `,
-    fragmentShader: `
-      varying float vAlpha;
-      void main() {
-        vec2 p = gl_PointCoord - 0.5;
-        float d = length(p);
-        float soft = (1.0 - smoothstep(0.05, 0.5, d));
-        gl_FragColor = vec4(1.0, 0.82, 0.62, vAlpha * soft);
-      }
-    `,
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    toneMapped: false
-  });
-  const dustMotes = new THREE.Points(moteGeometry, moteMaterial);
-  dustMotes.name = "GPUDustMotes";
-  dustMotes.frustumCulled = false;
-  dustMotes.onBeforeRender = () => { moteMaterial.uniforms.uTime.value = performance.now() * 0.001; };
-  S.add(dustMotes);
-  Game.dustMotes = dustMotes;
-
-  // Finalize instanced geometry after all rooms and props have been registered.
   // ---------- Build the instanced meshes ----------
   batches.forEach(({ shape, m, list }) => {
     const im = new THREE.InstancedMesh(geo[shape], m, list.length);
