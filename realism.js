@@ -158,6 +158,22 @@
         m.needsUpdate = true;
       });
     });
+    // Pass 7 — restrained clear coat on varnished wood and polished stone only.
+    const clearcoatMaterials = [];
+    S.traverse((o) => [].concat(o.material || []).forEach((m) => {
+      if (!m || !m.isMeshPhysicalMaterial || !(m.clearcoat > 0)) return;
+      if (!m.userData.clearcoatBase) m.userData.clearcoatBase = { amount: m.clearcoat, roughness: m.clearcoatRoughness };
+      clearcoatMaterials.push(m);
+    }));
+    graphics.register("clearcoat", "Clear coat materials", true, (on) => {
+      clearcoatMaterials.forEach((m) => {
+        const base = m.userData.clearcoatBase;
+        m.clearcoat = on ? base.amount : 0;
+        m.clearcoatRoughness = base.roughness;
+        m.needsUpdate = true;
+      });
+    });
+
     // Pass 6 — subtle procedural wear: fine surface breakup, edge scuffing and floor-level grime.
     // The shader uses world position so the pattern stays attached to the room as the camera moves.
     const wearMaterials = [];
@@ -219,7 +235,7 @@
       });
     });
     [
-      ["clearcoat","Clear coat materials"],["reflections","Wet-ground reflections"],
+      ["reflections","Wet-ground reflections"],
       ["volumetrics","Volumetric fog and light shafts"],["particles","GPU particles"],["motionblur","Per-object motion blur"],["bloom","HDR emissive bloom"]
     ].forEach(([id,label]) => graphics.register(id,label,false,null,false));
 
