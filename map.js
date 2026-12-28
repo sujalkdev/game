@@ -66,8 +66,11 @@
     }
   };
   // Texture is placed by world position, so it keeps the same size on every object. size = metres per image.
-  function textured(draw, size, color) {
-    const m = lambert({ map: canvasTex(256, 256, draw, 1, 1), color: color || 0xffffff, roughness: 0.88, metalness: 0.01 });
+  function textured(draw, size, color, finish) {
+    const materialOptions = { map: canvasTex(256, 256, draw, 1, 1), color: color || 0xffffff, roughness: 0.88, metalness: 0.01 };
+    const m = finish
+      ? new THREE.MeshPhysicalMaterial({ ...surfaceMaps, ...materialOptions, ...finish })
+      : lambert({ ...materialOptions });
     m.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader.replace("#include <project_vertex>", `#include <project_vertex>
         #ifdef USE_MAP
@@ -86,8 +89,9 @@
   const cache = {};
   const M = (c) => cache[c] || (cache[c] = lambert({ color: c }));
   const G = (c) => cache["g" + c] || (cache["g" + c] = new THREE.MeshBasicMaterial({ color: c }));
-  const woodM = textured(wood, 1.2);
-  const marbleM = textured(marble, 1.2);
+  // Physical materials are reserved for varnished wood and polished stone.
+  const woodM = textured(wood, 1.2, undefined, { clearcoat: 0.16, clearcoatRoughness: 0.32 });
+  const marbleM = textured(marble, 1.2, undefined, { clearcoat: 0.28, clearcoatRoughness: 0.2 });
   const tileM = textured((g) => {
     speckle(g, "#e6ded0", ["#d9d0c0", "#f1ebe0"], 2500, 2);
     g.strokeStyle = "#b3a996"; g.lineWidth = 2;
