@@ -939,7 +939,7 @@
       void main() {
         vec2 p = gl_PointCoord - 0.5;
         float d = length(p);
-        float soft = smoothstep(0.5, 0.05, d);
+        float soft = (1.0 - smoothstep(0.05, 0.5, d));
         gl_FragColor = vec4(1.0, 0.82, 0.62, vAlpha * soft);
       }
     `,
