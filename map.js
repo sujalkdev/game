@@ -396,10 +396,11 @@
   const laptop = group("Laptop", -7.22, 0.76, -8.35);
   laptop.scale.set(0.66, 0.82, 0.72); // compact footprint so it stays clear of the lamp and desk props
   // Compact, believable laptop: aluminium base, hinge, display bezel and a lit screen.
-  const laptopBody = M(0x343a43), laptopEdge = M(0x68717b);
-  const screenGlass = G(0x182638);
+  const laptopBody = new THREE.MeshStandardMaterial({ color: 0x343a43, metalness: 0.72, roughness: 0.28 });
+  const laptopEdge = new THREE.MeshStandardMaterial({ color: 0x89939e, metalness: 0.78, roughness: 0.32 });
+  const screenGlass = new THREE.MeshStandardMaterial({ color: 0x182638, metalness: 0.25, roughness: 0.18 });
   mesh(laptopBody, 0, 0.025, 0.02, 1.08, 0.045, 0.72, laptop);
-  mesh(laptopEdge, 0, 0.052, 0.02, 0.94, 0.008, 0.57, laptop); // aluminium keyboard deck
+  mesh(laptopEdge, 0, 0.052, 0.02, 0.94, 0.008, 0.57, laptop); // brushed aluminium keyboard deck
   // Small, inset keycaps make the 3D prop read as a real laptop without looking bulky.
   for (let row = 0; row < 4; row++) {
     for (let col = 0; col < 13; col++) {
