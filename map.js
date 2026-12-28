@@ -251,21 +251,23 @@
   const roomLightSwitches = [];
   function setRoomLights(on) {
     roomLightsOn = on;
-    // Switch the whole room lighting system, not just the practical point lights.
-    // The old always-on hemisphere/directional fill was masking the switch effect.
+    // Keep a comfortable ambient base so OFF means lamps off, not a black room.
+    // ON restores the original room fill and adds clearly visible warm fixture light.
     S.traverse((light) => {
-      if (light.isHemisphereLight) light.intensity = on ? 0.8 : 0.07;
-      if (light.isDirectionalLight) light.intensity = on ? 0.12 : 0.012;
+      if (light.isHemisphereLight) light.intensity = on ? 1.6 : 0.9;
+      if (light.isDirectionalLight) light.intensity = on ? 0.3 : 0.12;
     });
     roomLights.forEach((light) => {
-      light.intensity = on ? 5.0 : 0;
-      light.distance = 9;
+      light.intensity = on ? 4.5 : 0;
+      light.distance = 12;
       light.decay = 2;
     });
     roomLightSwitches.forEach(({ name }) => {
       Game.use(name, on ? "Turn room lights off" : "Turn room lights on", () => setRoomLights(!roomLightsOn));
     });
   }
+  Game.setRoomLights = setRoomLights;
+  Game.areRoomLightsOn = () => roomLightsOn;
   function switchboard(x, z, alongX) {
     const b = (c, w, h, d, o) => box(c, x + (alongX ? o : 0), 1.3, z + (alongX ? 0 : o), alongX ? w : d, h, alongX ? d : w);
     b(0xf4f4f0, 0.34, 0.2, 0.03, 0);
