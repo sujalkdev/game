@@ -1,7 +1,9 @@
 // core.js: walking, looking, collision, the Use button and the shared Game functions.
 (function () {
+  // Player tuning: eye height, collision radius, walk speed and interaction distance.
   const EYE = 1.6, RADIUS = 0.3, SPEED = 3, REACH = 1.8;
 
+  // Shared Three.js world, camera and renderer used by every other game module.
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x202830);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x555555, 1.6));
@@ -69,6 +71,7 @@
     return dx * dx + dz * dz < RADIUS * RADIUS;
   }
 
+  // Resolve movement against visible collision meshes; test axes separately so the player can slide along walls.
   function tryMove(x, z) {
     const p = camera.position;
     const blocked = walls.some((w) => shown(w) && touches(w, x, z) && !touches(w, p.x, p.z));
@@ -88,6 +91,7 @@
     return false;
   }
 
+  // Find a nearby named object that is in front of the camera and not blocked by a wall.
   function findUsable() {
     let best = null, bestDist = REACH;
     camera.getWorldDirection(forward);
@@ -127,11 +131,13 @@
     return best;
   }
 
+  // Run the currently highlighted interaction and keep input locked while its UI is open.
   function doUse() {
     if (!Game.locked && current) current.fn();
   }
 
   // ---------- Controls ----------
+  // Keyboard, mouse-look and touch controls share the same movement state.
   const keys = {};
   const touch = matchMedia("(pointer: coarse)").matches;
   let yaw = 0, pitch = 0;
@@ -203,6 +209,7 @@
     taps.delete(e.pointerId);
     if (a && performance.now() - a.t < 300 && Math.hypot(e.clientX - a.x, e.clientY - a.y) < 12) doUse();
   });
+  // Move the camera to a seat and remember the previous position so Stand can restore it.
   Game.sit = (s) => {
     Game.back = { x: camera.position.x, z: camera.position.z };
     Game.seat = s;
@@ -221,6 +228,7 @@
   // ---------- Game loop ----------
   const clock = new THREE.Clock();
 
+  // Main update/render loop: input, collision, camera height, interaction prompt and drawing.
   renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), 0.05);
     camera.rotation.set(pitch, yaw, 0);
