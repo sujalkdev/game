@@ -245,45 +245,10 @@
     layer(0xb8923f, 0.13, 1.1, 0.8);
     layer(c, 0.15, 0.94, 0.64);
   }
-  let roomLights = [];
-  let roomLightsOn = true;
-  let switchboardId = 0;
-  const roomLightSwitches = [];
-  function setRoomLights(on) {
-    roomLightsOn = on;
-    // Keep a comfortable ambient base so OFF means lamps off, not a black room.
-    // ON restores the original room fill and adds clearly visible warm fixture light.
-    S.traverse((light) => {
-      if (light.isHemisphereLight) light.intensity = on ? 1.6 : 0.9;
-      if (light.isDirectionalLight) light.intensity = on ? 0.3 : 0.12;
-    });
-    roomLights.forEach((light) => {
-      light.intensity = on ? 4.5 : 0;
-      light.distance = 12;
-      light.decay = 2;
-    });
-    roomLightSwitches.forEach(({ name }) => {
-      Game.use(name, on ? "Turn room lights off" : "Turn room lights on", () => setRoomLights(!roomLightsOn));
-    });
-  }
-  Game.setRoomLights = setRoomLights;
-  Game.areRoomLightsOn = () => roomLightsOn;
   function switchboard(x, z, alongX) {
     const b = (c, w, h, d, o) => box(c, x + (alongX ? o : 0), 1.3, z + (alongX ? 0 : o), alongX ? w : d, h, alongX ? d : w);
     b(0xf4f4f0, 0.34, 0.2, 0.03, 0);
     [-0.1, -0.03, 0.04, 0.11].forEach((o) => b(0x8a8a85, 0.04, 0.08, 0.05, o));
-
-    // Give each wall switch its own nearby, named interaction target.
-    const name = "RoomLightSwitch" + (++switchboardId);
-    const target = new THREE.Mesh(
-      new THREE.BoxGeometry(0.42, 0.34, 0.2),
-      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
-    );
-    target.name = name;
-    target.position.set(x + (alongX ? 0 : 0.22), 1.3, z + (alongX ? (z < 0 ? -0.22 : 0.22) : 0));
-    S.add(target);
-    roomLightSwitches.push({ name, target });
-    Game.use(name, roomLightsOn ? "Turn room lights off" : "Turn room lights on", () => setRoomLights(!roomLightsOn));
   }
   function chandelier(x, z) {
     cyl(0xc7a873, x, 2.95, z, 0.05, 0.5);
@@ -709,8 +674,8 @@
     if (l.isHemisphereLight) { l.color.set(0xffe6c4); l.groundColor.set(0x6a503a); l.intensity = old ? 0.55 : 1.6; }
     if (l.isDirectionalLight) l.intensity = old ? 0.1 : 0.3;
   });
-  const lights = roomLights = [0, 1, 2, 3, 4, 5].map(() => {
-    const l = new THREE.PointLight(0xffc98b, roomLightsOn ? 2.2 : 0, 8, 2);
+  const lights = [0, 1, 2, 3, 4, 5].map(() => {
+    const l = new THREE.PointLight(0xffc98b, 2.2, 8, 2);
     S.add(l);
     return l;
   });
