@@ -398,13 +398,7 @@
   const laptopBody = M(0x343a43), laptopEdge = M(0x68717b);
   const screenGlass = G(0x182638);
   mesh(laptopBody, 0, 0.025, 0.02, 1.08, 0.045, 0.72, laptop);
-  mesh(laptopEdge, 0, 0.052, 0.02, 0.94, 0.008, 0.57, laptop); // keyboard deck
-  mesh(M(0x252b33), 0, 0.073, 0.02, 0.36, 0.006, 0.19, laptop); // trackpad
-  for (let row = 0; row < 4; row++) {
-    for (let col = 0; col < 13; col++) {
-      mesh(M(0x242a32), -0.42 + col * 0.07, 0.074, -0.19 + row * 0.065, 0.052, 0.008, 0.042, laptop);
-    }
-  }
+  mesh(laptopEdge, 0, 0.052, 0.02, 0.94, 0.008, 0.57, laptop); // smooth, keyless laptop base
   mesh(laptopBody, 0, 0.43, -0.32, 1.08, 0.76, 0.045, laptop);
   mesh(screenGlass, 0, 0.43, -0.292, 0.98, 0.65, 0.008, laptop);
   mesh(G(0x8fd0ff), 0, 0.43, -0.286, 0.92, 0.59, 0.004, laptop);
