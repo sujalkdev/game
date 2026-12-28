@@ -140,7 +140,8 @@
   // Keyboard, mouse-look and touch controls share the same movement state.
   const keys = {};
   const touch = matchMedia("(pointer: coarse)").matches;
-  let yaw = 0, pitch = 0;
+  // Start aimed into the bedroom toward the desk/laptop instead of straight into the outer wall.
+  let yaw = -0.34, pitch = -0.08;
   let moveId = null, lookId = null, startX = 0, startY = 0, lastX = 0, lastY = 0;
   let joyX = 0, joyY = 0;
 
