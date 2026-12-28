@@ -158,6 +158,15 @@
         m.needsUpdate = true;
       });
     });
+    // Pass 9 — lightweight practical-light shafts plus restrained distance haze.
+    // This is a low-cost volumetric impression, not a ray-marched volumetric renderer.
+    const previousFog = S.fog || null;
+    const apartmentHaze = new THREE.FogExp2(0x9b8874, 0.00115);
+    graphics.register("volumetrics", "Volumetric fog and light shafts", true, (on) => {
+      (Game.volumetricBeams || []).forEach((beam) => { beam.visible = on; });
+      S.fog = on ? apartmentHaze : previousFog;
+    });
+
     // Pass 8 — restrained wet-floor sheen. This is a specular surface approximation,
     // not a true mirrored-camera planar reflection; keep it subtle until SSR/reflection
     // support can be added without disrupting the existing SSAO render pipeline.
@@ -242,8 +251,7 @@
       });
     });
     [
-      ["volumetrics","Volumetric fog and light shafts"],
-      ["volumetrics","Volumetric fog and light shafts"],["particles","GPU particles"],["motionblur","Per-object motion blur"],["bloom","HDR emissive bloom"]
+      ["particles","GPU particles"],["motionblur","Per-object motion blur"],["bloom","HDR emissive bloom"]
     ].forEach(([id,label]) => graphics.register(id,label,false,null,false));
 
     // Pass 3 — soft, low-angle directional shadows.
