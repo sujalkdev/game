@@ -413,7 +413,7 @@
   books(-7.9, 0.89, -8.55, 5);
   shelf(-7.2, -8.74);
   const laptop = group("Laptop", -7.22, 0.76, -8.35);
-  laptop.scale.set(0.36, 0.36, 0.36); // ~38.9 x 25.9 cm chassis with a 15.6-inch visible display
+  laptop.scale.set(0.54, 0.54, 0.54); // 1.5x the previous laptop size; all chassis, display, keys and trackpad scale together
   // Compact, believable laptop: aluminium base, hinge, display bezel and a lit screen.
   const laptopBody = new THREE.MeshStandardMaterial({ color: 0x343a43, metalness: 0.72, roughness: 0.28 });
   const laptopEdge = new THREE.MeshStandardMaterial({ color: 0x89939e, metalness: 0.78, roughness: 0.32 });
