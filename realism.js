@@ -6,12 +6,6 @@
     const S = Game.scene, r = Game.renderer;
     // Keep the existing in-game settings menu functional without re-enabling
     // experimental rendering effects. The original lighting remains the default.
-    const savedLights = [];
-    S.traverse((o) => {
-      if (o.isHemisphereLight || o.isDirectionalLight || o.isPointLight) {
-        savedLights.push({ light: o, intensity: o.intensity, color: o.color && o.color.clone(), distance: o.distance });
-      }
-    });
     const graphics = Game.graphics = {
       entries: {},
       register(id, label, enabled, apply, implemented = true) {
@@ -31,11 +25,16 @@
       }
     };
     graphics.register("roomLighting", "Original room lighting", true, (on) => {
-      savedLights.forEach(({ light, intensity, color, distance }) => {
-        light.intensity = on ? intensity : 0;
-        if (color && light.color) light.color.copy(color);
-        if (distance !== undefined) light.distance = distance;
+      S.traverse((o) => {
+        if (o.isHemisphereLight) o.intensity = on ? 0.8 : 0;
+        if (o.isDirectionalLight) o.intensity = on ? 0.12 : 0;
+        if (o.isPointLight) {
+          o.intensity = on ? 16 : 0;
+          o.distance = 14;
+          o.color.set(0xffc383);
+        }
       });
+    });
     });
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.15;
