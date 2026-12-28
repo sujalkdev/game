@@ -94,7 +94,9 @@
     [0, 128].forEach((x) => [0, 128].forEach((y) => g.strokeRect(x, y, 128, 128)));
   }, 1.6);
   const graniteM = textured((g) => speckle(g, "#24211f", ["#5a524a", "#0c0b0a", "#8d8072"], 4000, 3), 0.8);
-  const plasterM = textured((g) => speckle(g, "#eee4d2", ["#e8ddc9", "#f3ebdc"], 3000, 4), 1.5);
+  const plasterM = textured((g) => speckle(g, "#eee4d2", ["#e8ddc9", "#f3ebdc"], 420, 2), 2.2);
+  // Keep wall plaster clean; the global wear shader made its fine texture look blotchy.
+  plasterM.userData.materialWearExcluded = true;
   const weave = (g) => {
     g.fillStyle = "#ddd"; g.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 256; i += 4) {
@@ -274,11 +276,18 @@
     b(0xf4f4f0, 0.34, 0.2, 0.03, 0);
     [-0.1, -0.03, 0.04, 0.11].forEach((o) => b(0x8a8a85, 0.04, 0.08, 0.05, o));
   }
+  const chandelierLights = [];
   function chandelier(x, z) {
     cyl(0xc7a873, x, 2.95, z, 0.05, 0.5);
     cyl(0xc7a873, x, 2.7, z, 0.7, 0.04);
     for (let i = 0; i < 8; i++)
       put("ball", G(0xffe3a3), x + Math.cos(i * PI / 4) * 0.35, 2.65, z + Math.sin(i * PI / 4) * 0.35, 0.12, 0.16, 0.12);
+    // The warm point light is physically placed at the chandelier, not at an unrelated room coordinate.
+    const bulbLight = new THREE.PointLight(0xffd19a, 1.8, 5.5, 2);
+    bulbLight.position.set(x, 2.58, z);
+    bulbLight.name = "ChandelierLight";
+    S.add(bulbLight);
+    chandelierLights.push(bulbLight);
   }
   function fan(x, z) {
     cyl(0x6b5640, x, 3.02, z, 0.04, 0.36);
@@ -699,17 +708,11 @@
     if (l.isHemisphereLight) { l.color.set(0xffe6c4); l.groundColor.set(0x6a503a); l.intensity = old ? 0.55 : 1.6; }
     if (l.isDirectionalLight) l.intensity = old ? 0.1 : 0.3;
   });
-  const lights = [0, 1, 2, 3, 4, 5].map(() => {
-    const l = new THREE.PointLight(0xffb866, old ? 0.6 : 9, 12, old ? 1 : 1.8);
-    S.add(l);
-    return l;
-  });
-  // The same six lights move to whichever floor you are on.
+  // Only the chandeliers on the active floor illuminate the room.
   function lightFloor(club) {
-    const spots = club
-      ? [[31.5, -5], [31.5, 4], [37, -4], [37, 4], [45, -4], [45, 4]]
-      : [[-12.8, -5], [-7.5, -5], [-2, -4], [-15, 3], [-8, 5], [0.9, 0]];
-    spots.forEach(([x, z], i) => lights[i].position.set(x, 2.5, z));
+    chandelierLights.forEach((light) => {
+      light.visible = club ? light.position.x > 20 : light.position.x < 20;
+    });
   }
   lightFloor(false);
   [[-9.2, 6.9], [1.5, -4], [1.5, 4],
