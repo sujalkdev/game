@@ -3,7 +3,7 @@
   // Inject styles for the phone, laptop desktop, HUD and device windows.
   const style = document.createElement("style");
   style.textContent = `
-    #objective { right: 70px !important; }
+    #objective { right: 130px !important; }
     /* A single, wide laptop silhouette: screen, hinge and integrated keyboard deck. */
     .lapchat { flex-direction: column; gap: 0; padding: 4vh 3vw 7vh; }
     .lapchat .panel { width: min(88vw, 940px); height: min(68vh, 620px); min-height: 360px; max-height: 68vh;
@@ -379,6 +379,22 @@
     @media (max-height: 480px) {
       .lapchat .window-tabs, .lapchat .chat-status { display: none !important; }
       .lapchat .desktop-window { width: 76% !important; height: calc(100% - 56px) !important; max-height: none !important; top: 46% !important; }
+    }
+    /* Small landscape screens: thinner bars, and windows fill the laptop screen. */
+    @media (max-height: 480px) {
+      .lapchat .desktop-shell:not(:fullscreen) { height: 96vh !important; border-width: 5px !important; }
+      .lapchat .desktop-topbar { height: 28px; flex-basis: 28px; }
+      .lapchat .desktop-taskbar { height: 32px; flex-basis: 32px; }
+      .lapchat .desktop-window { width: 96% !important; height: calc(100% - 6px) !important; top: 50% !important; left: 50% !important; }
+      .lapchat .window-titlebar { height: 30px; flex-basis: 30px; }
+      .lapchat .chat-log { padding: 8px 12px; gap: 6px; }
+      .lapchat .chat-actions { padding: 6px 10px; }
+      .lapchat .desktop-shortcuts { top: 4px; grid-auto-rows: 70px; }
+      .lapchat .desktop-shortcut { min-height: 66px; }
+      .msgpop .panel { width: min(70vw, 360px); height: auto; min-height: 60vh; max-height: 96vh; border-width: 6px; border-radius: 24px; }
+      .msgpop .log { min-height: 40px; }
+      .panel button { flex-shrink: 0; padding: 8px; }
+      .panel .board { max-width: 58vh; }
     }`;
   document.head.appendChild(s);
 })();

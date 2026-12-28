@@ -730,6 +730,7 @@
     Game.use(name, prompt, () => {
       if (Game.locked || lf.busy) return;
       lifts[0].busy = lifts[1].busy = true;
+      Game.riding = true;
       const p = Game.camera.position, up = targetX > ox;
       if (p.z > -9.6) p.z = -9.8;
       p.x = Math.max(x - 0.6, Math.min(x + 0.6, p.x));
@@ -746,7 +747,7 @@
         const other = lifts[up ? 1 : 0];
         other.set(0);
         lightFloor(up);
-        tween(1200, other.set, () => { lifts[0].busy = lifts[1].busy = false; });
+        tween(1200, other.set, () => { lifts[0].busy = lifts[1].busy = false; Game.riding = false; });
       }));
     });
     return lf;

@@ -107,7 +107,8 @@
         messagesCloseButton.setAttribute("aria-disabled", "false");
       }
     };
-    function focus(node){node.style.display="flex";node.style.zIndex="30";}
+    let topZ=30;
+    function focus(node){node.style.display="flex";node.style.zIndex=String(++topZ);}
     // Create or focus the Friends group window, including tabs and window controls.
   function openMessages(){
       if(openApps.has("Messages")){const v=openApps.get("Messages");focus(v.node);chatLog=v.log;chatChoices=v.choices;return;}
@@ -176,6 +177,8 @@
   function next() {
     if (busy || !queue.length) return;
     busy = true;
+    // A message would be invisible behind a fullscreen laptop.
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     const item = queue.shift();
     const ui = openPanel("📱 New message");
     bubble(ui.log, item.sender, item.message);

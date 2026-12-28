@@ -170,7 +170,7 @@
       moveId = e.pointerId;
       startX = e.clientX;
       startY = e.clientY;
-      el("stick").style.cssText = `display:block;left:${startX}px;top:${startY}px`;
+      el("stick").style.cssText = `display:block;left:${startX - 57}px;top:${startY - 57}px;bottom:auto`;
     } else if (lookId === null) {
       lookId = e.pointerId;
       lastX = e.clientX;
@@ -184,6 +184,7 @@
     } else if (e.pointerId === moveId) {
       joyX = Math.max(-1, Math.min(1, (e.clientX - startX) / 45));
       joyY = Math.max(-1, Math.min(1, (e.clientY - startY) / 45));
+      knob(joyX * 33, joyY * 33);
     } else if (e.pointerId === lookId) {
       look(e.clientX - lastX, e.clientY - lastY, 0.005);
       lastX = e.clientX;
@@ -191,7 +192,13 @@
     }
   });
 
+  function knob(x, y) {
+    const k = el("stick").firstElementChild;
+    if (k) k.style.transform = `translate(${x}px, ${y}px)`;
+  }
+
   function stopMoving() {
+    knob(0, 0);
     moveId = null;
     joyX = joyY = 0;
     el("stick").style.display = "none";
@@ -239,7 +246,7 @@
       lookId = null;
       for (const k in keys) keys[k] = false;
       if (document.pointerLockElement) document.exitPointerLock(); // free the mouse for menus
-    } else if (!Game.seat) {
+    } else if (!Game.seat && !Game.riding) {
       let side = joyX + (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
       let ahead = -joyY + (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
       const length = Math.max(1, Math.hypot(side, ahead));
@@ -251,7 +258,7 @@
     }
 
     scene.updateMatrixWorld();
-    current = Game.locked ? null : findUsable() || (Game.extra && Game.extra());
+    current = Game.locked ? null : findUsable() || (Game.priority && Game.priority()) || (Game.extra && Game.extra());
 
     // standing, crouching or sitting height
     if (Game.seat && (joyX || joyY || keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD)) Game.stand();
