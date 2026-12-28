@@ -50,7 +50,10 @@
            border: 1px solid #fff8; border-radius: 10px; background: rgba(0,0,0,.6); color: #fff; }
     .device { position: relative; box-sizing: border-box; display: flex; flex-direction: column; color: #fff; overflow: hidden; }
     .mobile { width: min(80vw, 300px); height: min(88vh, 560px); border: 8px solid #0b0b0d; border-radius: 34px; background: linear-gradient(160deg, #24365e, #4a2d5c); }
-    .laptop { width: min(90vw, 620px); height: 76vh; border: 10px solid #0b0b0d; border-radius: 12px 12px 0 0; background: linear-gradient(135deg, #1d4e7a, #6a3d7c); }
+    .laptop { width: min(90vw, 760px); height: min(76vh, 620px); min-height: 340px; border: 10px solid #0b0b0d; border-radius: 12px 12px 0 0; background: linear-gradient(135deg, #1d4e7a, #6a3d7c); }
+    .laptop .body { display:grid; grid-template-columns:repeat(auto-fill,minmax(76px,1fr)); grid-auto-rows:94px; align-content:start; justify-items:center; overflow:auto; }
+    .laptop .app { width:76px; max-width:100%; }
+    .laptop .back { flex:0 0 auto; }
     .bar { display: flex; justify-content: space-between; padding: 6px 14px; font-size: 13px; background: rgba(0,0,0,.35); }
     .body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 12px; }
     .app { width: 72px; padding: 0; border: 0; background: none; color: #fff; font-size: 12px; }
@@ -183,12 +186,15 @@
     ["🖼️", "Photos", (s) => s(["School farewell", "Badminton in the society", "Trip with Mom and Dad"])]
   ]);
 
-  Game.use("Laptop", "Use laptop", () => device("laptop", "My laptop", [
-    ["💬", "Friends", (s, close) => { close(); Game.openChat(); }],
-    ["🌐", "Results", (s) => s(["CBSE Class 10 results", "Results will be declared tomorrow. Please check back."])],
-    ["📝", "Notes", (s) => s(["Things to do after boards: sleep, play, don't think about JEE yet."])],
-    ["♟️", "Chess", (s) => s(["Rohan: rated 812", "You: rated 1034"])]
-  ]));
+  Game.use("Laptop", "Use laptop", () => {
+    if (Game.openLaptop) Game.openLaptop();
+    else device("laptop", "My laptop", [
+      ["💬", "Friends", (s, close) => { close(); Game.openChat(); }],
+      ["🌐", "Results", (s) => s(["CBSE Class 10 results", "Results will be declared tomorrow. Please check back."])],
+      ["📝", "Notes", (s) => s(["Things to do after boards: sleep, play, don't think about JEE yet."])],
+      ["♟️", "Chess", (s) => s(["Rohan: rated 812", "You: rated 1034"])]
+    ]);
+  });
 
   // Sitting
   const busy = [[38.4, -7.75], [38.4, -6.25], [35.6, -4.95], [44.1, -7.75]];
@@ -219,7 +225,7 @@
     Game.camera.position.set(-8.2, 1.6, -6.7);
     Game.sit(desk);
     Game.camera.position.y = 1.15;
-    setTimeout(Game.openChat, 700);
+    // Keep the laptop desktop closed until the player interacts with the laptop.
   });
 
   // Crouching
