@@ -11,6 +11,10 @@
     .msg b { display: block; font-size: 13px; color: #8fd0ff; }
     .me { margin-left: auto; background: #2f6b4f; }
     .panel button { margin-top: 8px; padding: 12px; font-size: 16px; border: 0; border-radius: 10px; background: #3b82f6; color: #fff; }
+    .chat-status { flex: none; padding: 0 24px 12px; color: #788396; background: #fff; font-size: 11px; letter-spacing: .02em; }
+    .chat-status:first-letter { color: #35a878; }
+    .chat-log { scroll-behavior: smooth; }
+    .chat-log:empty::before { content: "Today"; align-self: center; padding: 5px 11px; border-radius: 20px; background: #e5eaf2; color: #738097; font-size: 10px; }
   `;
   document.head.appendChild(style);
 
@@ -26,10 +30,15 @@
     const wasLocked = Game.locked;
     Game.locked = true;
     const overlay = add(document.body, "div", title.includes("💻") ? "ovl lapchat" : "ovl msgpop");
-    const panel = add(overlay, "div", "panel");
-    add(panel, "div", "head", title);
-    const log = add(panel, "div", "log");
-    const choices = add(panel, "div", "");
+    const laptop = title.includes("💻");
+    const panel = add(overlay, "div", laptop ? "panel laptop-screen" : "panel");
+    add(panel, "div", laptop ? "head laptop-head" : "head", laptop ? "Friends group" : title);
+    if (laptop) {
+      const status = add(panel, "div", "chat-status", "●  3 friends · Class 10 group");
+      status.setAttribute("aria-label", "Three friends in the group");
+    }
+    const log = add(panel, "div", laptop ? "log chat-log" : "log");
+    const choices = add(panel, "div", laptop ? "chat-actions" : "panel-actions");
     choices.style.cssText = "display:flex;flex-direction:column";
     return {
       log,
