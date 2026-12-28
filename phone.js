@@ -43,6 +43,17 @@
     const topbar = add(shell, "div", "desktop-topbar");
     add(topbar, "span", "desktop-brand", "◈  THE UNRANKED");
     add(topbar, "span", "desktop-date", "SATURDAY  ·  10:42 PM");
+    const fullDesktop = add(topbar,"button","desktop-fullscreen","⛶");
+    fullDesktop.type = "button";
+    fullDesktop.title = "Toggle fullscreen desktop";
+    fullDesktop.setAttribute("aria-label","Toggle fullscreen desktop");
+    fullDesktop.addEventListener("click", async () => {
+      try {
+        if (document.fullscreenElement === shell) await document.exitFullscreen();
+        else if (shell.requestFullscreen) await shell.requestFullscreen();
+        else shell.classList.toggle("desktop-fullscreen-fallback");
+      } catch (_) { shell.classList.toggle("desktop-fullscreen-fallback"); }
+    });
     const area = add(shell, "div", "desktop-area");
     const shortcuts = add(area, "div", "desktop-shortcuts");
     const taskbar = add(shell, "div", "desktop-taskbar");
@@ -87,7 +98,13 @@
       if(openApps.has(name)){focus(openApps.get(name).node);return;}
       const data=appData[name],w=add(area,"section","desktop-window utility-window"),bar=add(w,"div","window-titlebar");
       add(bar,"span","window-app-icon",data.icon);add(bar,"strong","window-caption",data.title);
-      const close=add(bar,"button","window-control close-window","×"),body=add(w,"div","utility-content");body.innerHTML=data.html;
+      const controls=add(bar,"div","window-controls");
+      const minimize=add(controls,"button","window-control","—");
+      const maximize=add(controls,"button","window-control","□");
+      const close=add(controls,"button","window-control close-window","×");
+      const body=add(w,"div","utility-content");body.innerHTML=data.html;
+      minimize.onclick=()=>{w.style.display="none";};
+      maximize.onclick=()=>w.classList.toggle("maximized");
       close.onclick=()=>{w.remove();openApps.delete(name);};openApps.set(name,{node:w});focus(w);
     }
     Object.keys(appData).forEach(name=>{
