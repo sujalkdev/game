@@ -12,10 +12,7 @@
       transform: translateX(-50%); border-radius: 50%; background: #343a43; box-shadow: 0 0 0 2px #252a31; }
     .lapchat::after { content: ""; display: block; flex: none; position: relative; width: min(92vw, 990px); height: 64px;
       margin-top: -1px; border: 1px solid #737b86; border-top: 5px solid #9da5af; border-radius: 3px 3px 18px 18px;
-      box-sizing: border-box; background:
-        radial-gradient(ellipse at 50% 70%, #77808b 0 8%, transparent 8.5%),
-        repeating-linear-gradient(90deg, transparent 0 22px, #424953 22px 23px),
-        repeating-linear-gradient(#68717d 0 1px, #3e4650 1px 13px, #68717d 13px 14px);
+      box-sizing: border-box; background: linear-gradient(180deg, #aab2bc 0%, #737d89 18%, #4b5561 100%);
       box-shadow: 0 15px 28px #0008; }
     .lapchat .head { flex: none; margin: 0; padding: 18px 22px 13px; min-height: 56px; box-sizing: border-box;
       background: #fff; color: #202733; border-bottom: 1px solid #e7e9ee; font-size: 16px; font-weight: 700; }
@@ -31,12 +28,14 @@
     .lapchat .msg.me { align-self: flex-end; border-color: #d5e2ff; border-radius: 17px 5px 17px 17px; background: #dce8ff; color: #1d3154; }
     .lapchat .chat-actions { display: flex; flex-wrap: wrap; gap: 9px; padding: 14px 22px 18px; margin: 0;
       border-top: 1px solid #e7e9ee; background: #fff; }
-    .lapchat .chat-actions button { flex: 1 1 220px; min-height: 42px; margin: 0; padding: 10px 15px;
+    .lapchat .chat-actions button { flex: 0 0 auto; display: block; width: 100%; min-height: 40px; height: auto; max-height: 56px; margin: 0; padding: 10px 15px;
       border: 1px solid #d8e0ef; border-radius: 11px; background: #f5f8ff; color: #31538f;
       font-size: 13px; font-weight: 650; text-align: left; transition: background .15s, transform .15s; }
     .lapchat .chat-actions button:hover { background: #e8efff; transform: translateY(-1px); }
     .lapchat .chat-actions button:last-child { background: #315caa; border-color: #315caa; color: #fff; }
-    .lapchat .panel > div:last-child { flex: none; }
+    .lapchat .panel > div:last-child { flex: 0 0 auto; }
+    .lapchat .chat-actions { flex-direction: column; align-items: stretch; justify-content: flex-start; }
+    .lapchat .chat-actions button { line-height: 1.35; white-space: normal; }
     .lapchat ~ .hud, body:has(.ovl) .hud, body:has(.ovl) #stick { display: none !important; }
     @media (max-width: 640px) {
       .lapchat { padding: 3vh 2vw 5vh; }
