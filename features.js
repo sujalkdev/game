@@ -367,3 +367,18 @@
     addEventListener("keydown", (e) => { if (e.code === "Escape" && overlay.classList.contains("open")) close(); });
   });
 })();
+
+// Laptop fit: a landscape rectangle that always fits inside the screen.
+(function () {
+  const s = document.createElement("style");
+  s.textContent = `
+    .lapchat { padding: 0 !important; }
+    .lapchat .desktop-shell:not(:fullscreen):not(.desktop-fullscreen-fallback) {
+      width: min(94vw, 900px, 150vh) !important; height: min(92vh, 600px) !important;
+      min-height: 0 !important; aspect-ratio: auto !important; }
+    @media (max-height: 480px) {
+      .lapchat .window-tabs, .lapchat .chat-status { display: none !important; }
+      .lapchat .desktop-window { width: 76% !important; height: calc(100% - 56px) !important; max-height: none !important; top: 46% !important; }
+    }`;
+  document.head.appendChild(s);
+})();
