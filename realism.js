@@ -1,169 +1,20 @@
 // Lighting polish: filmic tone, stronger lamps, soft contact shadows.
 (function () {
-  // Wrap wall registration so this visual pass can identify room surfaces for contact shadows.
   const walls = [], add = Game.addWall;
   Game.addWall = (m) => { walls.push(m); add(m); };
-  // Post-load visual polish: filmic tone mapping, soft contact shading and renderer adjustments.
   addEventListener("load", () => {
     const S = Game.scene, r = Game.renderer;
     r.toneMapping = THREE.ACESFilmicToneMapping;
-    r.toneMappingExposure = 1.0;
-    // SSAO has been temporarily disabled. The previous custom render-target
-    // override replaced the renderer's normal frame output and can fail on some
-    // WebGL/browser combinations, leaving the game scene invisible. Restore the
-    // native Three.js render path until SSAO is rebuilt as a supported post-process.
-    Game.ssaoEnabled = false;
-    // Central graphics registry used by the temporary in-game settings menu.
-    const graphics = Game.graphics = Game.graphics || (() => {
-      const entries = {};
-      return {
-        entries,
-        register(id, label, enabled, apply, implemented = true) { entries[id] = { id, label, enabled: !!enabled, apply, implemented }; },
-        get(id) { return !!(entries[id] && entries[id].enabled); },
-        set(id, value) {
-          const entry = entries[id];
-          if (!entry || !entry.implemented) return;
-          entry.enabled = !!value;
-          if (entry.apply) entry.apply(entry.enabled);
-        },
-        preset(name) {
-          const presets = {
-            Low: { sky:false, gi:false, shadows:false, ssao:false, pbr:false },
-            Medium: { sky:true, gi:true, shadows:false, ssao:false, pbr:true },
-            High: { sky:true, gi:true, shadows:true, ssao:true, pbr:true },
-            Ultra: { sky:true, gi:true, shadows:true, ssao:true, pbr:true }
-          };
-          Object.keys(presets[name] || presets.High).forEach((id) => this.set(id, (presets[name] || presets.High)[id]));
-          const ratio = name === "Low" ? 0.85 : name === "Medium" ? 1.15 : name === "High" ? 1.5 : 2;
-          r.setPixelRatio(Math.min(devicePixelRatio, ratio)); r.setSize(innerWidth, innerHeight);
-          this.quality = name;
-        }
-      };
-    })();
-    graphics.register("sky", "Atmospheric sky", false, (on) => { if (Game.atmosphericSky) Game.atmosphericSky.visible = on; });
-    graphics.register("gi", "Global illumination", true, (on) => {
-      S.traverse((o) => { if (o.name === "IndirectAmbientFill" || o.name === "DiffuseBounceLightProbe") o.visible = on; });
-    });
-    graphics.register("shadows", "Soft directional shadows", true, (on) => {
-      r.shadowMap.enabled = on;
-      S.traverse((o) => { if (o.isMesh) { o.castShadow = on; o.receiveShadow = on; } });
-      if (Game.shadowKeyLight) Game.shadowKeyLight.castShadow = on;
-    });
-    graphics.register("ssao", "Screen-space ambient occlusion", false, null, false);
-    const pbrMaterials = [];
-    S.traverse((o) => [].concat(o.material || []).forEach((m) => {
-      if (m && m.isMeshStandardMaterial && (m.normalMap || m.roughnessMap)) pbrMaterials.push(m);
-    }));
-    graphics.register("pbr", "PBR roughness and normal maps", true, (on) => {
-      pbrMaterials.forEach((m) => {
-        if (!m.userData.graphicsPbrMaps) m.userData.graphicsPbrMaps = { normalMap: m.normalMap, roughnessMap: m.roughnessMap };
-        m.normalMap = on ? m.userData.graphicsPbrMaps.normalMap : null;
-        m.roughnessMap = on ? m.userData.graphicsPbrMaps.roughnessMap : null;
-        m.normalScale.setScalar(on ? 0.22 : 0);
-        m.roughness = on ? 0.86 : 1;
-        m.needsUpdate = true;
-      });
-    });
-    // Pass 10 — GPU vertex-shader dust motes.
-    graphics.register("particles", "GPU particles", true, (on) => {
-      if (Game.dustMotes) Game.dustMotes.visible = on;
-    });
-
-    // Pass 9 — lightweight practical-light shafts plus restrained distance haze.
-    // This is a low-cost volumetric impression, not a ray-marched volumetric renderer.
-    // Keep scene fog disabled: exponential haze was flattening the apartment at normal play distances.
-    // The optional light-shaft meshes remain available, but start disabled until visually tuned in-game.
-    graphics.register("volumetrics", "Volumetric fog and light shafts", false, (on) => {
-      (Game.volumetricBeams || []).forEach((beam) => { beam.visible = on; });
-      S.fog = null;
-    });
-
-    // Pass 8 — restrained wet-floor sheen. This is a specular surface approximation,
-    // not a true mirrored-camera planar reflection; keep it subtle until SSR/reflection
-    // support can be added without disrupting the existing SSAO render pipeline.
-    graphics.register("wetfloor", "Wet floor sheen", true, (on) => {
-      (Game.wetFloorOverlays || []).forEach((surface) => { surface.visible = on; });
-    });
-
-    // Pass 7 — restrained clear coat on varnished wood and polished stone only.
-    const clearcoatMaterials = [];
-    S.traverse((o) => [].concat(o.material || []).forEach((m) => {
-      if (!m || !m.isMeshPhysicalMaterial || !(m.clearcoat > 0)) return;
-      if (!m.userData.clearcoatBase) m.userData.clearcoatBase = { amount: m.clearcoat, roughness: m.clearcoatRoughness };
-      clearcoatMaterials.push(m);
-    }));
-    graphics.register("clearcoat", "Clear coat materials", true, (on) => {
-      clearcoatMaterials.forEach((m) => {
-        const base = m.userData.clearcoatBase;
-        m.clearcoat = on ? base.amount : 0;
-        m.clearcoatRoughness = base.roughness;
-        m.needsUpdate = true;
-      });
-    });
-
-    // Procedural wear shader disabled: it modified every standard/physical material
-    // and can cause the main room materials to fail compilation on some WebGL drivers.
-    // Keep the setting visible but unavailable until rebuilt and browser-tested.
-    graphics.register("wear", "Procedural material wear", false, null, false);
-    [
-      ["motionblur","Per-object motion blur"],["bloom","HDR emissive bloom"]
-    ].forEach(([id,label]) => graphics.register(id,label,false,null,false));
-
-    // Pass 3 — soft, low-angle directional shadows.
-    // Reuse the existing key light to keep one coherent shadow direction.
-    r.shadowMap.enabled = true;
-    r.shadowMap.type = THREE.PCFSoftShadowMap;
-    let keyLight = null;
-    S.traverse((o) => { if (!keyLight && o.isDirectionalLight) keyLight = o; });
-    if (keyLight) {
-      Game.shadowKeyLight = keyLight;
-      keyLight.position.set(-12, 9, 10);
-      keyLight.target.position.set(0, 0, 0);
-      S.add(keyLight.target);
-      keyLight.castShadow = true;
-      keyLight.shadow.mapSize.set(2048, 2048);
-      keyLight.shadow.camera.left = -55;
-      keyLight.shadow.camera.right = 55;
-      keyLight.shadow.camera.top = 55;
-      keyLight.shadow.camera.bottom = -55;
-      keyLight.shadow.camera.near = 0.5;
-      keyLight.shadow.camera.far = 100;
-      keyLight.shadow.bias = -0.00018;
-      keyLight.shadow.normalBias = 0.025;
-      keyLight.shadow.radius = 4;
-      keyLight.shadow.camera.updateProjectionMatrix();
-    }
+    r.toneMappingExposure = 1.15;
     S.traverse((o) => {
-      if (o.isMesh && o.name !== "AtmosphericSkyDome") { o.castShadow = true; o.receiveShadow = true; }
-      if (o.isHemisphereLight) o.intensity = 0.55;
+      if (o.isHemisphereLight) o.intensity = 0.8;
       if (o.isDirectionalLight) o.intensity = 0.12;
+      if (o.isPointLight) { o.intensity = 16; o.distance = 14; o.color.set(0xffc383); }
       [].concat(o.material || []).forEach((m) => {
         if (m.map) { m.map.colorSpace = THREE.SRGBColorSpace; m.map.needsUpdate = true; }
         m.needsUpdate = true;
       });
     });
-    // Pass 2 — low-cost diffuse global-illumination approximation.
-    // The ambient term represents light scattered many times by room surfaces;
-    // the hemisphere term adds a gentle warm floor bounce and cooler upper fill.
-    // A low-order spherical-harmonics LightProbe adds directional diffuse fill without
-    // introducing dozens of expensive real-time bounce lights.
-    const indirectFill = new THREE.AmbientLight(0xffe8d6, 0.07);
-    indirectFill.name = "IndirectAmbientFill";
-    S.add(indirectFill);
-
-    const bounceProbe = new THREE.LightProbe();
-    bounceProbe.name = "DiffuseBounceLightProbe";
-    bounceProbe.intensity = 0.12;
-    bounceProbe.sh.coefficients[0].set(0.42, 0.36, 0.29);
-    bounceProbe.sh.coefficients[1].set(0.015, 0.018, 0.02);
-    bounceProbe.sh.coefficients[2].set(0.035, 0.028, 0.018);
-    bounceProbe.sh.coefficients[3].set(0.01, 0.012, 0.014);
-    bounceProbe.sh.coefficients[4].set(0.008, 0.007, 0.005);
-    bounceProbe.sh.coefficients[5].set(0.012, 0.01, 0.008);
-    bounceProbe.sh.coefficients[6].set(0.018, 0.014, 0.009);
-    bounceProbe.sh.coefficients[7].set(0.006, 0.007, 0.008);
-    bounceProbe.sh.coefficients[8].set(0.004, 0.004, 0.003);
-    S.add(bounceProbe);
     const c = document.createElement("canvas");
     c.width = c.height = 64;
     const g = c.getContext("2d");
@@ -187,63 +38,6 @@
       if (box.max.y > 2.9) shade(box.max.y - 0.015, true);
     });
   });
-  // Pass 1 — procedural atmospheric sky dome.
-  // This gives outdoor openings a physically-inspired sky gradient and sun scattering.
-  // It is intentionally procedural (not a photographic HDRI asset); an HDR panorama can
-  // replace this later without changing the rest of the renderer pipeline.
-  addEventListener("load", () => {
-    const skyGeometry = new THREE.SphereGeometry(95, 48, 24);
-    const skyMaterial = new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      depthWrite: false,
-      uniforms: {
-        sunDirection: { value: new THREE.Vector3(-0.45, 0.72, -0.52).normalize() },
-        rayleighStrength: { value: 0.85 },
-        mieStrength: { value: 0.035 }
-      },
-      vertexShader: `
-        varying vec3 vWorldDirection;
-        void main() {
-          vec4 worldPosition = modelMatrix * vec4(position, 1.0);
-          vWorldDirection = normalize(worldPosition.xyz - cameraPosition);
-          gl_Position = projectionMatrix * viewMatrix * worldPosition;
-        }
-      `,
-      fragmentShader: `
-        uniform vec3 sunDirection;
-        uniform float rayleighStrength;
-        uniform float mieStrength;
-        varying vec3 vWorldDirection;
-        void main() {
-          vec3 direction = normalize(vWorldDirection);
-          float height = max(direction.y, -0.08);
-          float horizon = exp(-max(height, 0.0) * 5.0);
-          float rayleigh = 0.35 + 0.65 * pow(max(0.0, 1.0 - abs(dot(direction, sunDirection))), 2.0);
-          float sunGlow = pow(max(dot(direction, normalize(sunDirection)), 0.0), 48.0);
-          float haze = exp(-abs(height) * 10.0);
-          vec3 zenith = vec3(0.12, 0.31, 0.58);
-          vec3 horizonColor = vec3(0.88, 0.68, 0.48);
-          vec3 skyColor = mix(zenith * rayleigh, horizonColor, clamp(horizon + haze * 0.28, 0.0, 1.0));
-          // Keep the sun scattering restrained: a bright disc was leaking through the apartment's open ceiling geometry.
-          skyColor += vec3(1.0, 0.78, 0.58) * sunGlow * mieStrength * 1.5;
-          skyColor *= rayleighStrength;
-          gl_FragColor = vec4(skyColor, 1.0);
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-        }
-      `
-    });
-    const sky = new THREE.Mesh(skyGeometry, skyMaterial);
-    sky.name = "AtmosphericSkyDome";
-    sky.renderOrder = -1000;
-    sky.frustumCulled = false;
-    sky.visible = false; // Keep the sky dome out of the playable room until its depth behavior is verified.
-    Game.scene.add(sky);
-    Game.atmosphericSky = sky;
-    // Sky dome intentionally remains hidden by default; the renderer uses scene.background instead.
-  });
-
-  // Screen-space vignette gently darkens the edges and focuses attention on the playable room.
   const v = document.createElement("div");
   v.style.cssText = "position:fixed;inset:0;z-index:1;pointer-events:none;" +
     "background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.45))";
