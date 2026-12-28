@@ -251,7 +251,17 @@
   const roomLightSwitches = [];
   function setRoomLights(on) {
     roomLightsOn = on;
-    roomLights.forEach((light) => { light.intensity = on ? 2.2 : 0; });
+    // Switch the whole room lighting system, not just the practical point lights.
+    // The old always-on hemisphere/directional fill was masking the switch effect.
+    S.traverse((light) => {
+      if (light.isHemisphereLight) light.intensity = on ? 0.8 : 0.07;
+      if (light.isDirectionalLight) light.intensity = on ? 0.12 : 0.012;
+    });
+    roomLights.forEach((light) => {
+      light.intensity = on ? 5.0 : 0;
+      light.distance = 9;
+      light.decay = 2;
+    });
     roomLightSwitches.forEach(({ name }) => {
       Game.use(name, on ? "Turn room lights off" : "Turn room lights on", () => setRoomLights(!roomLightsOn));
     });
