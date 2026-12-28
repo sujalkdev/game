@@ -46,10 +46,21 @@
     const topbar = add(shell, "div", "desktop-topbar");
     add(topbar, "span", "desktop-brand", "◈  THE UNRANKED");
     add(topbar, "span", "desktop-date", "SATURDAY  ·  10:42 PM");
-    const fullDesktop = add(topbar,"button","desktop-fullscreen","⛶");
+    // Window-level controls: fullscreen and a dedicated close-laptop action stay in the top-right.
+    const topControls = add(topbar, "div", "desktop-top-controls");
+    const fullDesktop = add(topControls,"button","desktop-fullscreen","⛶");
     fullDesktop.type = "button";
     fullDesktop.title = "Toggle fullscreen desktop";
     fullDesktop.setAttribute("aria-label","Toggle fullscreen desktop");
+    const closeLaptop = add(topControls, "button", "desktop-close-laptop", "×");
+    closeLaptop.type = "button";
+    closeLaptop.title = "Close laptop";
+    closeLaptop.setAttribute("aria-label", "Close laptop");
+    closeLaptop.addEventListener("click", () => {
+      overlay.remove();
+      Game.locked = wasLocked;
+      if (document.fullscreenElement === shell && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    });
     fullDesktop.addEventListener("click", async () => {
       try {
         if (document.fullscreenElement === shell) await document.exitFullscreen();
@@ -194,7 +205,6 @@
     if (Game.done("chat_done")) {
       ui.openMessages();
       bubble(ui.log, "Rohan", "See you all tomorrow. Good luck!");
-      button(ui.choices, "Close laptop", ui.close);
       return;
     }
 
@@ -214,7 +224,7 @@
           bubble(ui.log, "You", reply);
           part++;
           if (part < chat.length) setTimeout(play, 600);
-          else button(ui.choices, "Close laptop", finish);
+          else finish();
         }));
         ui.log.scrollTop = ui.log.scrollHeight;
       })();
