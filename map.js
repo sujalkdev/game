@@ -393,8 +393,9 @@
   chair(-7.2, -7.7, -1);
   books(-7.9, 0.89, -8.55, 5);
   shelf(-7.2, -8.74);
-  const laptop = group("Laptop", -7.05, 0.76, -8.35);
-  // Wider, more believable laptop: aluminium base, hinge, display bezel and a lit screen.
+  const laptop = group("Laptop", -7.22, 0.76, -8.35);
+  laptop.scale.set(0.66, 0.82, 0.72); // compact footprint so it stays clear of the lamp and desk props
+  // Compact, believable laptop: aluminium base, hinge, display bezel and a lit screen.
   const laptopBody = M(0x343a43), laptopEdge = M(0x68717b);
   const screenGlass = G(0x182638);
   mesh(laptopBody, 0, 0.025, 0.02, 1.08, 0.045, 0.72, laptop);
