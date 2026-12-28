@@ -54,7 +54,8 @@
     const maximize = add(controls, "button", "window-control", "□");
     const closeButton = add(controls, "button", "window-control close-window", "×");
     const tabs = add(win, "div", "window-tabs");
-    add(tabs, "span", "window-tab active", "Friends group");
+    const chatTab = add(tabs, "button", "window-tab active", "Friends group");
+    const chatTabClose = add(chatTab, "span", "tab-close", " ×");
     add(win, "div", "chat-status", "●  3 friends · Class 10 group");
     const log = add(win, "div", "log chat-log");
     const choices = add(win, "div", "chat-actions");
@@ -78,12 +79,14 @@
       add(bar, "span", "window-app-icon", data.icon);
       add(bar, "strong", "window-caption", data.title);
       const close = add(bar, "button", "window-control close-window", "×");
-      const tab = add(tabs, "button", "window-tab", data.title + " ×");
+      const tab = add(tabs, "button", "window-tab", data.title);
+      const tabClose = add(tab, "span", "tab-close", " ×");
       const body = add(appWin, "div", "utility-content");
       body.innerHTML = data.html;
       function shut() { appWin.remove(); tab.remove(); openApps.delete(name); }
       close.addEventListener("click", shut);
       tab.addEventListener("click", () => { appWin.style.display = "flex"; appWin.style.zIndex = "25"; });
+      tabClose.addEventListener("click", (event) => { event.stopPropagation(); shut(); });
       openApps.set(name, appWin);
       appWin.style.zIndex = String(20 + openApps.size);
     }
@@ -97,6 +100,8 @@
     const chatTask = add(taskApps, "button", "taskbar-app active", "▣");
     chatTask.title = "Messages";
     chatTask.addEventListener("click", () => { win.style.display = "flex"; win.style.zIndex = "30"; });
+    chatTab.addEventListener("click", () => { win.style.display = "flex"; win.style.zIndex = "30"; });
+    chatTabClose.addEventListener("click", (event) => { event.stopPropagation(); win.style.display = "none"; });
     const ui = { log, choices, close() { overlay.remove(); Game.locked = wasLocked; }, openApp };
     closeButton.addEventListener("click", ui.close);
     minimize.addEventListener("click", () => { win.style.display = "none"; });
