@@ -165,11 +165,11 @@
 
     // Pass 9 — lightweight practical-light shafts plus restrained distance haze.
     // This is a low-cost volumetric impression, not a ray-marched volumetric renderer.
-    const previousFog = S.fog || null;
-    const apartmentHaze = new THREE.FogExp2(0x9b8874, 0.00115);
-    graphics.register("volumetrics", "Volumetric fog and light shafts", true, (on) => {
+    // Keep scene fog disabled: exponential haze was flattening the apartment at normal play distances.
+    // The optional light-shaft meshes remain available, but start disabled until visually tuned in-game.
+    graphics.register("volumetrics", "Volumetric fog and light shafts", false, (on) => {
       (Game.volumetricBeams || []).forEach((beam) => { beam.visible = on; });
-      S.fog = on ? apartmentHaze : previousFog;
+      S.fog = null;
     });
 
     // Pass 8 — restrained wet-floor sheen. This is a specular surface approximation,
