@@ -58,7 +58,8 @@
     closeLaptop.setAttribute("aria-label", "Close laptop");
     // Keep the laptop locked open while the chapter's opening conversation is in progress.
     let canCloseLaptop = Game.done("chat_done");
-    closeLaptop.style.display = canCloseLaptop ? "" : "none";
+    closeLaptop.disabled = !canCloseLaptop;
+    closeLaptop.setAttribute("aria-disabled", String(!canCloseLaptop));
     closeLaptop.addEventListener("click", () => {
       if (!canCloseLaptop) return;
       overlay.remove();
@@ -99,8 +100,12 @@
     let chatLog=null,chatChoices=null,onMessagesOpen=null,messagesCloseButton=null;
     const enableConversationClose = () => {
       canCloseLaptop = true;
-      closeLaptop.style.display = "";
-      if (messagesCloseButton) messagesCloseButton.style.display = "";
+      closeLaptop.disabled = false;
+      closeLaptop.setAttribute("aria-disabled", "false");
+      if (messagesCloseButton) {
+        messagesCloseButton.disabled = false;
+        messagesCloseButton.setAttribute("aria-disabled", "false");
+      }
     };
     function focus(node){node.style.display="flex";node.style.zIndex="30";}
     // Create or focus the Friends group window, including tabs and window controls.
@@ -113,12 +118,13 @@
       const min=add(controls,"button","window-control","—"),max=add(controls,"button","window-control","□"),close=add(controls,"button","window-control close-window","×");
       // The Friends chat cannot be dismissed until the opening conversation is complete.
       messagesCloseButton = close;
-      close.style.display = Game.done("chat_done") ? "" : "none";
+      close.disabled = !Game.done("chat_done");
+      close.setAttribute("aria-disabled", String(close.disabled));
       const tabs=add(w,"div","window-tabs");add(tabs,"span","window-tab active","Friends group");
       add(w,"div","chat-status","●  3 friends · Class 10 group");
       const log=add(w,"div","log chat-log"),choices=add(w,"div","chat-actions");
       min.onclick=()=>w.style.display="none";max.onclick=()=>w.classList.toggle("maximized");
-      close.onclick=()=>{w.remove();openApps.delete("Messages");chatLog=chatChoices=null;};
+      close.onclick=()=>{if(!Game.done("chat_done"))return;w.remove();openApps.delete("Messages");chatLog=chatChoices=null;};
       openApps.set("Messages",{node:w,log,choices});chatLog=log;chatChoices=choices;focus(w);
       if(onMessagesOpen){const start=onMessagesOpen;onMessagesOpen=null;start();}
     }
