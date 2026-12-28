@@ -65,7 +65,7 @@
       Calendar:{icon:"▦",title:"Calendar",html:'<div class="calendar-page"><small>DECEMBER</small><h2>28</h2><b>Sunday</b><p>Tomorrow — Class 10 results</p></div>'}
     };
     const openApps=new Map();
-    let chatLog=null,chatChoices=null;
+    let chatLog=null,chatChoices=null,onMessagesOpen=null;
     function focus(node){node.style.display="flex";node.style.zIndex="30";}
     function openMessages(){
       if(openApps.has("Messages")){const v=openApps.get("Messages");focus(v.node);chatLog=v.log;chatChoices=v.choices;return;}
@@ -80,6 +80,7 @@
       min.onclick=()=>w.style.display="none";max.onclick=()=>w.classList.toggle("maximized");
       close.onclick=()=>{w.remove();openApps.delete("Messages");chatLog=chatChoices=null;};
       openApps.set("Messages",{node:w,log,choices});chatLog=log;chatChoices=choices;focus(w);
+      if(onMessagesOpen){const start=onMessagesOpen;onMessagesOpen=null;start();}
     }
     function openApp(name){
       if(name==="Messages"){openMessages();return;}
@@ -95,7 +96,7 @@
       const task=add(taskApps,"button","taskbar-app","");
       task.innerHTML=icons[name];task.title=name;task.setAttribute("aria-label",name);task.onclick=()=>openApp(name);
     });
-    const ui={get log(){return chatLog;},get choices(){return chatChoices;},openMessages,close(){overlay.remove();Game.locked=wasLocked;}};
+    const ui={get log(){return chatLog;},get choices(){return chatChoices;},openMessages,set onMessagesOpen(fn){onMessagesOpen=fn;},close(){overlay.remove();Game.locked=wasLocked;}};
     startButton.onclick=()=>shortcuts.classList.toggle("show");
     return ui;
   }
@@ -161,9 +162,9 @@
 
   function openChat() {
     const ui = openPanel("💻 Friends group");
-    ui.openMessages();
 
     if (Game.done("chat_done")) {
+      ui.openMessages();
       bubble(ui.log, "Rohan", "See you all tomorrow. Good luck!");
       button(ui.choices, "Close laptop", ui.close);
       return;
@@ -197,7 +198,7 @@
       Game.complete("chat_done");
     }
 
-    play();
+    ui.onMessagesOpen = play;
   }
 
   Game.openChat = openChat;
