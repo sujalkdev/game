@@ -37,7 +37,27 @@
     }
     g.strokeStyle = "#b9ad9c"; g.lineWidth = 2; g.strokeRect(0, 0, 256, 256);
   };
-  const lambert = (o) => new THREE.MeshLambertMaterial(o);
+  // Procedural PBR data maps: subtle roughness grain and a restrained micro-normal.
+  const surfaceMaps = (() => {
+    const size = 128, rough = new Uint8Array(size * size * 4), normal = new Uint8Array(size * size * 4);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const i = (y * size + x) * 4;
+      const n = (Math.random() - 0.5) * 22;
+      const grain = Math.sin(x * 0.19 + Math.sin(y * 0.11) * 2) * 5 + (Math.random() - 0.5) * 12;
+      const r = Math.max(0, Math.min(255, 190 + grain + n));
+      rough[i] = rough[i + 1] = rough[i + 2] = r; rough[i + 3] = 255;
+      normal[i] = Math.max(0, Math.min(255, 128 + n * 0.35));
+      normal[i + 1] = Math.max(0, Math.min(255, 128 + grain * 0.25));
+      normal[i + 2] = 252; normal[i + 3] = 255;
+    }
+    const make = (data) => {
+      const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); t.needsUpdate = true;
+      return t;
+    };
+    return { roughnessMap: make(rough), normalMap: make(normal) };
+  })();
+  const lambert = (o) => new THREE.MeshStandardMaterial({ roughness: 0.86, metalness: 0.02, ...surfaceMaps, ...o });
   const speckle = (g, base, cols, n, r) => {
     g.fillStyle = base; g.fillRect(0, 0, 256, 256);
     for (let i = 0; i < n; i++) {
@@ -47,7 +67,7 @@
   };
   // Texture is placed by world position, so it keeps the same size on every object. size = metres per image.
   function textured(draw, size, color) {
-    const m = lambert({ map: canvasTex(256, 256, draw, 1, 1), color: color || 0xffffff });
+    const m = lambert({ map: canvasTex(256, 256, draw, 1, 1), color: color || 0xffffff, roughness: 0.88, metalness: 0.01 });
     m.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader.replace("#include <project_vertex>", `#include <project_vertex>
         #ifdef USE_MAP
