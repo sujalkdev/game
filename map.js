@@ -274,8 +274,15 @@
       put("box", G(0xffd99a), x + s * (w / 2 - 0.42), 3.14, z, 0.03, 0.029, d - 0.84);
     });
   }
-  const tube = (x, z) => { box(0xdddddd, x, 2.62, z, 1.25, 0.1, 0.05); put("cyl", G(0xfffbe8), x, 2.55, z, 0.05, 1.2, 0.05); 
-    for (let i = -5; i <= 5; i++) put("ball", G(0xfffbe8), x + i * 0.11, 2.55, z, 0.12, 0.08, 0.08); };
+  // Simple, correctly oriented ceiling-mounted fluorescent fixture.
+  // One continuous diffuser replaces the old vertical rod and bead-like bulbs.
+  const tube = (x, z) => {
+    box(0x77736b, x, 2.62, z, 1.3, 0.075, 0.16);
+    put("box", G(0xfff5dc), x, 2.575, z, 1.16, 0.025, 0.105);
+    [-0.57, 0.57].forEach((offset) =>
+      put("box", M(0xb7b0a3), x + offset, 2.575, z, 0.035, 0.035, 0.13)
+    );
+  };
   function ac(x, z, face) {
     soft(M(0xf5f5f2), x, 2.55, z + face * 0.14, 1.1, 0.34, 0.26);
     box(0x555a60, x, 2.43, z + face * 0.27, 0.9, 0.03, 0.02);
