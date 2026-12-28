@@ -1,12 +1,14 @@
 // food.js: Mom asks for dinner -> read menu -> send prices -> get money -> order.
 // Uses the popup styles from phone.js.
 (function () {
+  // Menu catalogue and prices used by the ordering conversation and checkout total.
   const items = [["Veg fried rice", 180], ["Paneer roll", 140], ["Margherita pizza", 250], ["Chicken biryani", 280]];
 
   // If the menu is still on the kitchen counter, move it onto the parents' bed.
   const menu = Game.scene.getObjectByName("Menu");
   if (menu && menu.position.x > 2) menu.position.set(0.5, 0.66, -3.2);
 
+  // Reusable modal for menu, price summary and food-order confirmation screens.
   function panel(title, lines, buttons) {
     const wasLocked = Game.locked;
     Game.locked = true;
@@ -34,6 +36,7 @@
     document.body.appendChild(overlay);
   }
 
+  // Menu interaction: show dishes, collect the player's selection and send prices to Mom.
   function readMenu() {
     if (Game.locked) return;
     if (!Game.done("chat_done")) {
@@ -58,6 +61,7 @@
     ]);
   }
 
+  // Checkout flow: confirm the selected food and advance the delivery/payment story flags.
   function orderScreen() {
     panel("🛵 Order food (you have ₹300)", ["What do you want for dinner?"], items.map(([name, price]) => [
       name + " (₹" + price + ")",
