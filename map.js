@@ -200,10 +200,32 @@
     });
     run(from, end);
   }
+  const wetFloorOverlays = [];
+  const wetFloorMaterial = new THREE.MeshPhysicalMaterial({
+    color: 0xc8d2d8,
+    roughness: 0.24,
+    metalness: 0.025,
+    clearcoat: 0.42,
+    clearcoatRoughness: 0.18,
+    transparent: true,
+    opacity: 0.11,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    side: THREE.DoubleSide
+  });
   function floor(m, x1, x2, z1, z2) {
     mesh(m, (x1 + x2) / 2, -0.05, (z1 + z2) / 2, x2 - x1, 0.1, z2 - z1);
+    const sheen = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1), wetFloorMaterial);
+    sheen.rotation.x = -Math.PI / 2;
+    sheen.position.set((x1 + x2) / 2, 0.004, (z1 + z2) / 2);
+    sheen.name = "WetFloorSheen";
+    sheen.userData.isWetFloorSheen = true;
+    S.add(sheen);
+    wetFloorOverlays.push(sheen);
     box(0xf6f1e6, (x1 + x2) / 2, H + 0.05, (z1 + z2) / 2, x2 - x1, 0.1, z2 - z1);
   }
+  Game.wetFloorOverlays = wetFloorOverlays;
 
   const shirtColour = (i) => [0xd6457a, 0x3f6fb5, 0xe09a2d, 0x3d8a5c, 0x7a4fd1][i % 5];
 
