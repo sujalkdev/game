@@ -106,6 +106,20 @@
     v.multiplyScalar(0.16).add(core);
     at.setXYZ(i, v.x, v.y, v.z);
   }
+  // Flat faces with a small rounded edge, for furniture.
+  geo.edge = new THREE.BoxGeometry(1, 1, 1, 4, 4, 4);
+  {
+    const a = geo.edge.attributes.position, n = geo.edge.attributes.normal, p = new V3(), c = new V3();
+    for (let i = 0; i < a.count; i++) {
+      p.fromBufferAttribute(a, i);
+      ["x", "y", "z"].forEach((k) => { if (Math.abs(p[k]) > 0.2 && Math.abs(p[k]) < 0.3) p[k] = Math.sign(p[k]) * 0.46; });
+      c.copy(p).clampScalar(-0.46, 0.46);
+      p.sub(c).normalize();
+      n.setXYZ(i, p.x, p.y, p.z);
+      p.multiplyScalar(0.04).add(c);
+      a.setXYZ(i, p.x, p.y, p.z);
+    }
+  }
   const batches = new Map(), dummy = new THREE.Object3D();
   function put(shape, m, x, y, z, w, h, d, ry) {
     const key = shape + m.uuid;
@@ -116,7 +130,8 @@
     dummy.updateMatrix();
     batches.get(key).list.push(dummy.matrix.clone());
   }
-  const box = (c, x, y, z, w, h, d, ry) => put("box", M(c), x, y, z, w, h, d, ry);
+  const box = (c, x, y, z, w, h, d, ry) =>
+    put(Math.max(w, h, d) < 2.4 && Math.min(w, h, d) >= 0.04 ? "edge" : "box", M(c), x, y, z, w, h, d, ry);
   const cyl = (c, x, y, z, w, h) => put("cyl", M(c), x, y, z, w, h, w);
   const ball = (c, x, y, z, s) => put("ball", M(c), x, y, z, s, s, s);
 
@@ -311,6 +326,10 @@
     }
     [-1, 1].forEach((s) => soft(F(c), x + s * (w / 2 - 0.1), 0.5, z, 0.24, 0.42, 0.92));
     soft(F(0xe9c46a), x - w / 2 + 0.45, 0.72, z - face * 0.04, 0.38, 0.34, 0.14);
+    soft(F(0x2f6f73), x + w / 2 - 0.45, 0.72, z - face * 0.04, 0.36, 0.32, 0.14);
+    soft(F(0xd9d0bd), x + w / 2 - 0.1, 0.725, z + face * 0.1, 0.27, 0.05, 0.42);
+    soft(F(0x6b5a48), x, 0.405, z + face * 0.4, w - 0.46, 0.025, 0.03);
+    [-1, 1].forEach((s) => soft(woodM, x + s * (w / 2 - 0.1), 0.725, z + face * 0.02, 0.27, 0.035, 0.8));
   }
   function chair(x, z, face) {
     (Game.seats || (Game.seats = [])).push({ x, z, face });
@@ -318,13 +337,17 @@
     soft(woodM, x, 0.45, z, 0.46, 0.07, 0.46);
     soft(F(0xa8505a), x, 0.5, z, 0.4, 0.07, 0.4);
     [-0.18, 0.18].forEach((o) => cyl(0x3a2414, x + o, 0.72, z - face * 0.2, 0.05, 0.55));
-    soft(woodM, x, 0.92, z - face * 0.2, 0.44, 0.18, 0.06);
+    soft(woodM, x, 0.95, z - face * 0.2, 0.46, 0.13, 0.05);
+    soft(woodM, x, 0.68, z - face * 0.2, 0.34, 0.05, 0.04);
+    [-0.09, 0, 0.09].forEach((o) => cyl(0x3a2414, x + o, 0.8, z - face * 0.2, 0.022, 0.24));
+    soft(F(0x7d3840), x, 0.535, z, 0.32, 0.04, 0.32);
   }
   function person(x, z, c, sitting, turn) {
     const g = new THREE.Group();
     g.position.set(x, 0, z);
     g.rotation.y = turn || 0;
     S.add(g);
+    if (Game.buildPerson) return Game.buildPerson(g, c, sitting);
     const y = sitting ? 0.48 : 0.8;
     const part = (geo, color, px, py, pz) => {
       const m = new THREE.Mesh(geo, M(color));
@@ -352,10 +375,14 @@
   // Wardrobe or shoe rack. front: which way the doors face along x.
   function wardrobe(x, z, len, h, front) {
     solid(woodM, x, z, 0.6, h, len);
+    box(0x3a2414, x + front * 0.02, 0.05, z, 0.66, 0.1, len + 0.04);
+    box(0x3a2414, x + front * 0.02, h + 0.02, z, 0.68, 0.07, len + 0.08);
     const n = Math.max(2, Math.round(len / 0.65));
     for (let i = 0; i < n; i++) {
       const cz = z - len / 2 + (i + 0.5) * len / n;
       soft(woodM, x + front * 0.31, h / 2, cz, 0.04, h - 0.1, len / n - 0.03);
+      soft(woodM, x + front * 0.335, h * 0.73, cz, 0.02, h * 0.42, len / n - 0.16);
+      soft(woodM, x + front * 0.335, h * 0.27, cz, 0.02, h * 0.36, len / n - 0.16);
       cyl(0xd9b44a, x + front * 0.35, h * 0.55, cz + (i % 2 ? -0.2 : 0.2) * len / n, 0.03, 0.22);
     }
   }
@@ -365,6 +392,10 @@
     soft(woodM, x, 0.26, z, w, 0.28, 2.4);
     soft(F(0xf7f3ea), x, 0.47, z, w - 0.1, 0.22, 2.3);
     soft(F(c), x, 0.59, z + 0.4, w - 0.04, 0.14, 1.55);
+    [-1, 1].forEach((s) => soft(F(c), x + s * (w / 2 - 0.02), 0.47, z + 0.4, 0.07, 0.3, 1.53));
+    soft(F(0xf7f3ea), x, 0.675, z - 0.36, w - 0.06, 0.05, 0.22);
+    soft(F(c), x, 0.95, z - 1.13, w - 0.1, 0.55, 0.09);
+    [-0.3, -0.1, 0.1, 0.3].forEach((o) => [0.86, 1.05].forEach((y) => ball(0x3a2a22, x + o * w, y, z - 1.082, 0.035)));
     soft(F(0xe9c46a), x, 0.665, z + 0.75, w, 0.05, 0.4);
     soft(woodM, x, 0.75, z - 1.22, w + 0.15, 1.1, 0.14);
     [-w / 4, w / 4].forEach((o) => soft(F(0xffffff), x + o, 0.66, z - 0.8, w / 2 - 0.2, 0.18, 0.45));
@@ -774,7 +805,11 @@
   function table(x, z, w, d, h, top) {
     collide(x, z, w, d, h);
     box(top, x, h - 0.04, z, w, 0.08, d);
-    cyl(0x4a2c18, x, (h - 0.08) / 2, z, 0.2, h - 0.08);
+    [-1, 1].forEach((a) => [-1, 1].forEach((b) => cyl(0x4a2c18, x + a * (w / 2 - 0.07), (h - 0.08) / 2, z + b * (d / 2 - 0.07), 0.065, h - 0.08)));
+    [-1, 1].forEach((a) => {
+      box(0x4a2c18, x, h - 0.12, z + a * (d / 2 - 0.07), w - 0.14, 0.08, 0.04);
+      box(0x4a2c18, x + a * (w / 2 - 0.07), h - 0.12, z, 0.04, 0.08, d - 0.14);
+    });
   }
   const shirts = [0xd6457a, 0x3f6fb5, 0xe09a2d, 0x3d8a5c, 0x7a4fd1];
   [35.6, 38.4, 41.2].forEach((x, i) => [-7, -4.2].forEach((z, j) => {
